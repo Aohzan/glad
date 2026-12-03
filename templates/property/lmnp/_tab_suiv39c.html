@@ -2,11 +2,12 @@
 {# SUIV39C — Suivi des amortissements différés art. 39 C                 #}
 {# ══════════════════════════════════════════════════════════════════════ #}
 <div class="tab-pane fade" id="tab-suiv39c">
-  <h5 class="mb-3">SUIV39C — Amortissements différés art. 39 C</h5>
+  <h5 class="mb-3">État de suivi des amortissements réputés différés (art. 39 C CGI)</h5>
   <div class="alert alert-info">
     {% icon "info" "me-1" %}
-    Suivi année par année, pour l'ensemble de l'activité, des amortissements dont la déduction a été différée
-    (art. 39 C II CGI). Différée N = ligne 318 du 2033-B ; Imputée N = ligne 350. Le stock est reportable sans limite de durée.
+    État libre à joindre à la déclaration de résultat (BOI-BIC-AMT-20-40-10-40 § 1, modèle BOI-FORM-000038), pour
+    l'ensemble de l'activité. Différée N = ligne 318 du 2033-B ; imputée N = ligne 350. Le stock est reportable sans
+    limite de durée (art. 39 C II 3 CGI).
   </div>
   <div class="table-responsive">
     <table class="table table-sm table-hover" style="max-width:900px;">
@@ -38,4 +39,73 @@
       </tbody>
     </table>
   </div>
+  {# ── Amortissements non déductibles (art. 39 C) ──────────────────────── #}
+  <h6 class="mt-3 mb-2">Amortissements non déductibles de l'exercice (art. 39 C CGI, ligne 318 du 2033-B)</h6>
+  <div class="alert alert-info">
+    {% icon "info" "me-1" %}
+    L'amortissement ne peut pas créer ni augmenter un déficit : il n'est déductible qu'à hauteur des loyers
+    diminués des autres charges afférentes au bien (intérêts et impôts compris, frais de comptabilité exclus).
+    La fraction non déduite est réintégrée ligne 318 et reportée sans limite de durée (état de suivi ci-dessous).
+    Un déficit dû aux charges elles-mêmes n'est pas réintégré : il devient un déficit reportable dix ans.
+  </div>
+  {% with b=accounting.form_2033b %}
+  <div class="card mb-4" style="max-width:700px;">
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        <tbody>
+          <tr><td>Loyers (218)</td><td class="text-end">{{ b.production_vendue_218|floatformat:0 }} €</td></tr>
+          <tr><td>− Charges afférentes aux biens (242 hors frais de comptabilité)</td><td class="text-end text-danger">{{ b.charges_afferentes|default:b.autres_charges_externes|floatformat:0 }} €</td></tr>
+          <tr><td>− Impôts et taxes (244)</td><td class="text-end text-danger">{{ b.impots_taxes|floatformat:0 }} €</td></tr>
+          <tr><td>− Charges financières (294)</td><td class="text-end text-danger">{{ b.charges_financieres|floatformat:0 }} €</td></tr>
+          <tr class="table-light fw-semibold"><td>= Plafond d'amortissement déductible</td><td class="text-end">{{ b.plafond_39c|floatformat:0 }} €</td></tr>
+          <tr><td>Dotation de l'exercice (254)</td><td class="text-end">{{ b.amortization_total|floatformat:0 }} €</td></tr>
+          <tr><td>Amortissement déduit = min(dotation, plafond)</td><td class="text-end text-success">{{ b.amortization_deductible|floatformat:0 }} €</td></tr>
+          <tr class="table-light fw-bold"><td>Réintégration ligne 318 = dotation − déduit</td><td class="text-end {% if b.cerfa_318 %}text-warning{% endif %}">{{ b.cerfa_318|floatformat:0 }} €</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endwith %}
+
+  {# ── Déficits fiscaux reportables ─────────────────────────────────── #}
+  <h6 class="mt-3 mb-2">Déficits fiscaux reportables (art. 156 I-1° ter CGI)</h6>
+  <div class="alert alert-info">
+    {% icon "info" "me-1" %}
+    Un déficit LMNP de l'année N est imputable sur les revenus LMNP des années N+1 à N+10 (art. 156 I 1° ter CGI,
+    BOI-BIC-CHAMP-40-20 § 240-250), pas sur le revenu global. Il se déclare sur la 2042-C PRO (cases 5GA à 5GJ) :
+    l'administration l'impute, les plus anciens d'abord.
+  </div>
+  {% if accounting.form_2042c.deficit_history %}
+  <div class="card" style="max-width:520px;">
+    <div class="card-header py-2"><h6 class="mb-0">Déficits en attente par année d'origine</h6></div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Année d'origine</th>
+            <th>Imputable jusqu'en</th>
+            <th class="text-end">Déficit restant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for origin_year, amount in accounting.form_2042c.deficit_history.items %}
+          <tr>
+            <td>{{ origin_year }}</td>
+            <td class="text-body-secondary small">{{ origin_year|add:10 }}</td>
+            <td class="text-end text-danger fw-semibold">{{ amount|floatformat:0 }} €</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="table-light fw-bold">
+          <tr>
+            <td colspan="2">Total reportable</td>
+            <td class="text-end text-danger">{{ accounting.form_2042c.deficit_carryforward|floatformat:0 }} €</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <p class="text-body-secondary">Aucun déficit fiscal reportable en cours.</p>
+  {% endif %}
 </div>

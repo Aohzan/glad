@@ -68,7 +68,7 @@ class TestManagementCategoryLmnpMetadata:
 
     def test_cerfa_lines(self):
         assert ManagementCategory.RENT_COLLECTED.lmnp_line == "218"
-        assert ManagementCategory.OTHER_INCOME.lmnp_line == "209"
+        assert ManagementCategory.OTHER_INCOME.lmnp_line == "230"
         assert ManagementCategory.MANAGEMENT_FEES.lmnp_line == "242"
         assert ManagementCategory.LOAN_INTEREST.lmnp_line == "294"
         assert ManagementCategory.LOAN_INSURANCE.lmnp_line == "242"
@@ -269,7 +269,7 @@ class TestGetLmnpSummary:
         )
         assert result["recettes"] == Decimal(0)
 
-    def test_summary_other_income_maps_to_line_209(self, property_obj):
+    def test_summary_other_income_maps_to_line_230(self, property_obj):
         PropertyLedgerEntry.objects.create(
             property=property_obj,
             flow_type=PropertyLedgerEntry.FlowType.INCOME,
@@ -278,7 +278,7 @@ class TestGetLmnpSummary:
             entry_date=datetime.date(2023, 1, 1),
         )
         result = get_lmnp_summary(property_obj.pk, 2023)
-        assert result["by_line"]["209"] == Decimal("500.00")
+        assert result["by_line"]["230"] == Decimal("500.00")
 
     def test_summary_manager_reversal_maps_to_recettes(self, property_obj):
         PropertyLedgerEntry.objects.create(

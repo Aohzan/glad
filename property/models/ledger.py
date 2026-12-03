@@ -31,9 +31,9 @@ class ManagementCategory(str, enum.Enum):
     Having all data in one place ensures that adding a new category forces the
     author to specify its tax treatment immediately — no silent omissions.
 
-    2033-B cerfa line reference:
+    2033-B cerfa line reference (2033-SD 2026):
       218 = Production vendue (services) — loyers et charges refacturées
-      209 = Autres produits d'exploitation
+      230 = Autres produits
       242 = Autres charges externes — gestion, charges, travaux, assurance, etc.
       244 = Impôts, taxes et versements assimilés — taxe foncière, CFE
       294 = Charges financières — intérêts emprunteur
@@ -90,7 +90,7 @@ class ManagementCategory(str, enum.Enum):
         "other_income",
         _("Other income"),
         "recettes",
-        "209",
+        "230",
         "Autres produits",
     )
     DEPOSIT_IN = (  # ty: ignore[invalid-assignment]

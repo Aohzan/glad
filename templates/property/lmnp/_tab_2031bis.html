@@ -13,7 +13,7 @@
         <tbody>
           {% with f=accounting.form_2031 %}
           <tr>
-            <td>Autres locations meublées non professionnelles <span class="text-body-secondary small">(résultat fiscal 2033-B ligne 352)</span></td>
+            <td>Autres locations meublées non professionnelles <span class="text-body-secondary small">(résultat fiscal 2033-B ligne 352 / 354 ; total du cadre reporté cases 7a / 7b de la 2031)</span></td>
             <td class="text-end text-success">{% if f.resultat_fiscal_352 >= 0 %}{{ f.resultat_fiscal_352|floatformat:0 }} €{% endif %}</td>
             <td class="text-end text-danger">{% if f.resultat_fiscal_352 < 0 %}{{ f.deficit|floatformat:0 }} €{% endif %}</td>
           </tr>

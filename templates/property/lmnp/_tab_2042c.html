@@ -9,13 +9,15 @@
     régime du bénéfice réel. Les cases indiquées sont celles du déclarant 1.
   </div>
 
-  {# 5CD — Durée de l'exercice #}
+  {# 5CD — Durée de l'exercice, only when shorter than 12 months #}
+  {% if accounting.form_2042c.case_5cd %}
   <div class="card mb-3" style="max-width:480px;">
     <div class="card-body py-2 d-flex align-items-center gap-3">
-      <span class="fw-semibold"><code>5CD</code> Durée de l'exercice en mois</span>
+      <span class="fw-semibold"><code>5CD</code> Durée de l'exercice en mois <span class="text-body-secondary small fw-normal">(si inférieure à 12)</span></span>
       <span class="fs-5 fw-bold ms-auto">{{ accounting.form_2042c.case_5cd }}</span>
     </div>
   </div>
+  {% endif %}
 
   {# Revenus imposables + Déficits cas général #}
   <div class="card mb-3" style="max-width:640px;">
@@ -28,12 +30,12 @@
         <tbody>
           <tr {% if accounting.form_2042c.is_benefice %}class="table-success fw-bold"{% endif %}>
             <td><code>5NA</code></td>
-            <td>Revenus imposables <span class="text-body-secondary small">(2033-B ligne 370, après imputation des déficits antérieurs)</span></td>
+            <td>Revenus imposables <span class="text-body-secondary small">(2033-B ligne 370, avant imputation des déficits antérieurs : l'administration les impute)</span></td>
             <td class="text-end">{{ accounting.form_2042c.case_5na|floatformat:0 }} €</td>
           </tr>
           <tr {% if not accounting.form_2042c.is_benefice %}class="table-warning fw-bold"{% endif %}>
             <td><code>5NY</code></td>
-            <td>Déficit de l'année <span class="text-body-secondary small">(2033-B ligne 352 si négatif)</span></td>
+            <td>Déficit de l'année <span class="text-body-secondary small">(2033-B ligne 372)</span></td>
             <td class="text-end">{{ accounting.form_2042c.case_5ny|floatformat:0 }} €</td>
           </tr>
         </tbody>
@@ -43,13 +45,18 @@
   <div class="mb-3 small text-body-secondary">
     {% icon "info" "me-1" %}
     Depuis les revenus 2023, il n'existe plus de majoration du bénéfice pour non-adhésion à un organisme de gestion agréé
-    (les anciennes cases 5NK / 5NZ ont disparu). Depuis les revenus 2025, la réduction d'impôt pour frais de comptabilité
-    et d'adhésion à un OGA est supprimée (loi de finances 2025) : ces frais sont simplement déductibles (ligne 242).
+    (art. 158-7 CGI). Depuis les revenus 2025, la réduction d'impôt pour frais de comptabilité et d'adhésion à un OGA
+    est supprimée (loi de finances 2025, art. 11 ; BOFiP ACTU-2025-00063) : ces frais sont simplement déductibles (ligne 242).
   </div>
 
   {# Déficits des années antérieures non encore déduits (5GJ..5GA) #}
   <div class="card" style="max-width:640px;">
     <div class="card-header py-2"><h6 class="mb-0">Déficits des années antérieures non encore déduits</h6></div>
+    <div class="card-body py-2 small text-body-secondary border-bottom">
+      Montants au début de l'année, avant imputation sur le bénéfice de l'année : l'administration en impute
+      {{ accounting.form_2042c.deficits_imputes|default:0|floatformat:0 }} €, il reste
+      {{ accounting.form_2042c.taxable_after_deficits|default:0|floatformat:0 }} € de revenus imposables.
+    </div>
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
         <thead class="table-light">

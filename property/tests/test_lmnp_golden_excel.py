@@ -88,7 +88,8 @@ class TestComputeYearAgainstWorkbook:
         assert result.fiscal_result_370 == D(0)  # E69
         assert result.case_5na == D(0)
         assert result.case_5ny == D(0)
-        assert result.case_5cd == 12  # E111
+        # E111 shows 12; the 2042-C PRO only asks 5CD below 12 months.
+        assert result.case_5cd is None
         assert result.deficits_end == {}
         assert carry.deferred_depreciation == D("3796.02")
         assert carry.deficits == {}
@@ -145,7 +146,8 @@ class TestComputeYearRules:
         assert carry.deferred_depreciation == D(500)
 
     def test_prior_deficit_is_imputed_once(self):
-        """Regression: deficit 1 000 in N, profit 1 500 in N+1 → 5NA = 500."""
+        """Deficit 1 000 in N, profit 1 500 in N+1: 5NA = 1 500 and 5GJ = 1 000,
+        the tax office imputes the deficit (500 left taxable)."""
         years = compute_years(
             [
                 LmnpYearInputs(year=2025, external_charges_242=D(1000)),
@@ -154,10 +156,12 @@ class TestComputeYearRules:
         )
         second = years[1]
         assert second.prior_deficits_start == {2025: D(1000)}
-        assert second.prior_deficits_used_360 == D(1000)
+        assert second.prior_deficits_used == D(1000)
         assert second.fiscal_result_352 == D(1500)
-        assert second.fiscal_result_370 == D(500)
-        assert second.case_5na == D(500)
+        assert second.fiscal_result_370 == D(1500)
+        assert second.case_5na == D(1500)
+        assert second.deficit_cases[0] == ("5GJ", 2025, D(1000))
+        assert second.taxable_after_deficits == D(500)
         assert second.deficits_end == {}
 
     def test_deficits_are_imputed_oldest_first(self):
@@ -169,8 +173,8 @@ class TestComputeYearRules:
             ]
         )
         assert years[-1].deficits_end == {2020: D(200), 2021: D(500)}
-        assert years[-1].prior_deficits_used_360 == D(800)
-        assert years[-1].fiscal_result_370 == D(0)
+        assert years[-1].prior_deficits_used == D(800)
+        assert years[-1].taxable_after_deficits == D(0)
 
     def test_deficit_expires_after_ten_years(self):
         """A 2015 deficit is usable until 2025 (5GA) and gone in 2026."""
@@ -182,6 +186,8 @@ class TestComputeYearRules:
             box: (origin, amount) for box, origin, amount in years[2025].deficit_cases
         }
         assert by_box["5GA"] == (2015, D(100))
+        # The deficits not yet deducted at the start of the year are declared.
+        assert years[2026].deficit_cases[-1] == ("5GA", 2016, D(0))
         assert years[2026].deficits_end == {}
 
     def test_deficit_cases_5g_list_previous_ten_years(self):
@@ -204,6 +210,37 @@ class TestComputeYearRules:
         ]
         assert years == list(range(2029, 2019, -1))
         assert result.deficit_cases[0] == ("5GJ", 2029, D(7))
+
+    def test_deferred_amortization_uses_the_room_left_by_the_cap(self):
+        """Art. 39 C II 3: the ARD are deducted within cap − deducted, even
+        when the accounting fees then create a deficit."""
+        inputs = LmnpYearInputs(
+            year=2026,
+            revenue_218=D(10000),
+            external_charges_242=D(7600),
+            accounting_fees=D(600),
+            depreciation_254=D(2000),
+        )
+        result, carry = compute_year(inputs, FiscalCarry(deferred_depreciation=D(5000)))
+        assert result.depreciation_cap_39c == D(3000)
+        assert result.depreciation_deducted == D(2000)
+        assert result.deferred_depreciation_used_350 == D(1000)
+        assert result.fiscal_result_352 == D(-600)
+        assert result.case_5ny == D(600)
+        assert carry.deferred_depreciation == D(4000)
+
+    def test_other_income_is_not_in_the_39c_cap(self):
+        """BOI-BIC-AMT-20-40-10-20 § 50: the cap counts the rents only."""
+        result, _ = compute_year(
+            LmnpYearInputs(
+                year=2026,
+                revenue_218=D(1000),
+                other_income_230=D(500),
+                depreciation_254=D(2000),
+            )
+        )
+        assert result.depreciation_cap_39c == D(1000)
+        assert result.operating_result_270 == D(-500)
 
     def test_accounting_fees_do_not_reduce_the_39c_cap(self):
         """BOI-BIC-AMT-20-40-10-20 § 70: frais de comptabilité are not charges afférentes."""
@@ -459,14 +496,14 @@ class TestWorkbookScenario:
         assert b["cerfa_318"] == D("3796.02")
         assert b["cerfa_350"] == D(0)
         assert b["cerfa_352"] == D(0)
-        assert b["cerfa_360"] == D(0)
+        assert b["cerfa_354"] == D(0)
         assert b["cerfa_370"] == D(0)
         assert b["deferred_balance"] == D("3796.02")
 
         c = accounting["form_2042c"]
         assert c["case_5na"] == D(0)
         assert c["case_5ny"] == D(0)
-        assert c["case_5cd"] == 12
+        assert c["case_5cd"] is None  # 12 months: 5CD left empty
         assert c["deficit_carryforward"] == D(0)
 
         suiv = accounting["form_suiv39c"]["rows"]
