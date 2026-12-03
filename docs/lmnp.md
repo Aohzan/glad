@@ -41,8 +41,8 @@ ledger + immobilisations ──► LmnpYearInputs(N) ──► compute_year ─�
 | Début d'amortissement | date de début d'activité, ou date de mise en service si elle est postérieure (`AmortizationSetup.service_date`, par exemple après des travaux, avant le premier bail) ; les composants standard entrent au bilan (2033-A, 2033-C) dès le début d'activité, et ne sont amortis qu'à partir de la mise en service | — | BOI-BIC-AMT-20-10 § 120 |
 | Ventilation par composants | terrain = `land_percentage` (non amorti) ; le reste est réparti au prorata des quotes-parts par défaut : gros œuvre 45 % / 70 ans, électricité 6 % / 30 ans, étanchéité 7 % / 25 ans, toiture 8 % / 25 ans, agencements 19 % / 12 ans | `1-Biens_Immos!F32:G38` | BOI 4 A-13-05 (composants) |
 | Dotation annuelle | linéaire : `valeur / durée` | `1-Biens_Immos!Z8…` | art. 39-1-2° CGI |
-| Première année | prorata temporis en base **30/360** : `valeur / (durée × 360) × DAYS360(début, 31/12)` (`days360()` dans `property/utils/date_utils.py`) | `DAYS360(...)` | BOI-BIC-AMT-20-10-30 |
-| Dernière année | reliquat `valeur − Σ dotations précédentes`, pour que le cumul soit exactement égal à la valeur | `W − SUM(...)` | — |
+| Première année | prorata temporis en **jours réels** : `valeur / durée × jours en service / jours de l'année`, du début d'amortissement au 31/12 inclus. Le classeur compte en base 30/360 (`DAYS360(début, 31/12) / 360`) : une immobilisation dont la première année a été déclarée ainsi le garde (`AmortizationAsset.prorata_360`, posé par la migration 0024 quand cette année est figée) | `DAYS360(...)` | BOI-BIC-AMT-20-10 § 240 |
+| Dernière année | reliquat `valeur − Σ dotations précédentes`, pour que le cumul soit exactement égal à la valeur | `W − SUM(...)` | BOI-BIC-AMT-20-10 § 210 |
 | Mobilier, travaux | immobilisés au-dessus de 500 € HT par bien (tolérance), sinon passés en charges ; la tolérance exclut l'équipement initial en mobilier | — | BOI-BIC-CHG-20-30-10 |
 
 Cases : 2033-C 420/430/450/470 (valeurs début), 426/436/456/476 (fin),
@@ -162,7 +162,8 @@ document à partir des chiffres en direct, sans rien enregistrer.
 classeur de référence (Orléans et Angers, exercice 2025) et compare chaque
 ligne au classeur : dotation 4 460,82 €, résultat comptable −3 796,02 €,
 plafond 39 C 664,80 €, réintégration 318 de 3 796,02 €, résultat fiscal 0,
-dotation 2026 de 7 015,04 €.
+dotation 2026 de 7 015,04 €. Les immobilisations du scénario gardent le prorata 30/360
+du classeur (`prorata_360`).
 
 ```
 ENV_FILE=.env.dev uv run pytest property/tests/test_lmnp_golden_excel.py property/tests/test_lmnp_conformity.py -q

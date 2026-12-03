@@ -949,15 +949,20 @@ class AmortizationSetup(BaseModel):
         - Amortization starts when the property is owned, part of the LMNP
           activity and in service: ``components_start_date``.
 
-        Existing initial components are deleted before new ones are created.
+        Existing initial components are deleted before new ones are created;
+        when their first year is unchanged, the new ones keep its prorata.
         """
-        AmortizationAsset.objects.filter(
+        beginning_date = self.components_start_date
+        existing = AmortizationAsset.objects.filter(
             property=self.property, is_initial_component=True
-        ).delete()
+        )
+        prorata_360 = existing.filter(
+            prorata_360=True, beginning_date__year=beginning_date.year
+        ).exists()
+        existing.delete()
 
         currency = str(self.total_value.currency)
         total = self.total_value.amount
-        beginning_date = self.components_start_date
         cents = Decimal("0.01")
 
         land_share = self.land_percentage / Decimal(100)
@@ -982,6 +987,7 @@ class AmortizationSetup(BaseModel):
                 duration_years=comp["duration"],
                 is_initial_component=True,
                 cerfa_category=comp["cerfa_category"],
+                prorata_360=prorata_360,
             )
             asset.save()
             created.append(asset)
@@ -997,8 +1003,8 @@ class AmortizationAsset(BaseModel):
     Additional items (e.g. new appliances or renovation) can be added manually
     (``is_initial_component=False``).
 
-    Amortization is linear with prorata temporis in the first and last year
-    (month-based, standard LMNP practice).
+    Amortization is linear, with a prorata temporis counted in days in the
+    first year and the remainder in the last one.
     """
 
     class Meta:
@@ -1071,6 +1077,15 @@ class AmortizationAsset(BaseModel):
         verbose_name=_("Notes"),
         help_text=_("Optional free-text notes about this asset."),
     )
+    prorata_360 = models.BooleanField(
+        default=False,
+        verbose_name=_("First-year prorata on a 30/360 basis"),
+        help_text=_(
+            "Set on the assets whose first year was declared with the former "
+            "30/360 prorata, so that the filed figures and their carryforwards "
+            "do not change."
+        ),
+    )
     source_transactions = models.ManyToManyField(
         "property.PropertyLedgerEntry",
         blank=True,
@@ -1137,9 +1152,12 @@ class AmortizationAsset(BaseModel):
     def get_annual_amortization(self, year: int) -> Decimal:
         """Return the linear amortization dotation (2033-C line 572) for a year.
 
-        Formula, identical to the reference LMNP workbook:
-          - first year:  ``value / (duration × 360) × DAYS360(start, 31/12)``
-            (prorata temporis on a 30/360 basis);
+        Formula:
+          - first year:  ``value / duration × days in service / days of the
+            year``, counted from the date of entry into service to 31/12
+            included (BOI-BIC-AMT-20-10 § 240); ``prorata_360`` keeps the
+            30/360 basis of the reference workbook, ``DAYS360(start, 31/12) /
+            360``, for a first year already declared with it;
           - full years:  ``value / duration``;
           - last year:   ``value − Σ previous dotations`` (the remainder, so that
             the dotations add up exactly to the depreciable base).
@@ -1166,10 +1184,18 @@ class AmortizationAsset(BaseModel):
             return max(Decimal(0), base - already_amortized).quantize(cents)
 
         if year == start_year:
-            days = days360(self.beginning_date, datetime.date(start_year, 12, 31))
-            return (annual * Decimal(days) / Decimal(360)).quantize(cents)
+            return (annual * self._first_year_share()).quantize(cents)
 
         return annual.quantize(cents)
+
+    def _first_year_share(self) -> Decimal:
+        """Share of the first year the asset is in service."""
+        start = self.beginning_date
+        year_end = datetime.date(start.year, 12, 31)
+        if self.prorata_360:
+            return Decimal(days360(start, year_end)) / Decimal(360)
+        days_in_year = (year_end - datetime.date(start.year, 1, 1)).days + 1
+        return Decimal((year_end - start).days + 1) / Decimal(days_in_year)
 
     def cumulative_amortization(self, up_to_year: int) -> Decimal:
         """Return the sum of all annual amortizations from acquisition year to *up_to_year* (inclusive)."""

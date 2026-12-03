@@ -8,7 +8,7 @@ The multi-property golden scenario copied from the workbook lives in
 
 Reference fixture (year 2025):
   Property:        196 000 € bought 2025-01-01 (15 % land = 29 400 €, 85 % bâti)
-  Components (default breakdown, 30/360 prorata, full year here):
+  Components (default breakdown, full year here, so no prorata):
     Gros œuvre      88 200 € / 70 years → 1 260,00 €
     Étanchéité      13 720 € / 25 years →   548,80 €
     Toiture         15 680 € / 25 years →   627,20 €

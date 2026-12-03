@@ -113,12 +113,11 @@ class TestGetAnnualAmortization:
         assert dotation == expected
 
     def test_first_year_prorata_july(self, fittings_asset):
-        """Acquisition on July 1: 30/360 prorata = 180/360 of the annual dotation."""
+        """Acquisition on July 1: 184 days in service of the 366 of 2020."""
         dotation = fittings_asset.get_annual_amortization(2020)
         annual = Decimal(10000) / Decimal(12)
-        # July 1 to Dec 31 = 180 days on a 30/360 basis (DAYS360)
-        expected = (annual * Decimal(180) / Decimal(360)).quantize(Decimal("0.01"))
-        assert dotation == expected == Decimal("416.67")
+        expected = (annual * Decimal(184) / Decimal(366)).quantize(Decimal("0.01"))
+        assert dotation == expected == Decimal("418.94")
 
     def test_middle_years_fittings(self, fittings_asset):
         """Years 2021–2031 are full years for fittings asset (12-year life, July start)."""
@@ -133,14 +132,15 @@ class TestGetAnnualAmortization:
             fittings_asset.get_annual_amortization(y) for y in range(2020, 2032)
         )
         assert dotation == Decimal(10000) - previous
-        assert dotation == Decimal("416.70")
+        assert dotation == Decimal("414.43")
 
     def test_zero_after_last_partial_year(self, fittings_asset):
         """Year 2033 and beyond must return 0 for fittings asset (July 2020, 12 years)."""
         assert fittings_asset.get_annual_amortization(2033) == Decimal(0)
 
     def test_first_year_prorata_mid_month(self, property_obj):
-        """Acquisition on Oct 16: 30/360 prorata = 75/360 of annual (reference workbook)."""
+        """Acquisition on Oct 16: 77 days in service of the 365 of 2025, or 75
+        of 360 on the 30/360 basis of the reference workbook."""
         asset = AmortizationAsset.objects.create(
             property=property_obj,
             label="Test mid-month",
@@ -150,10 +150,10 @@ class TestGetAnnualAmortization:
         )
         dotation = asset.get_annual_amortization(2025)
         annual = Decimal("44025.30") / Decimal(70)
-        # Oct 16 to Dec 31 = 75 days on a 30/360 basis (DAYS360)
-        expected = (annual * Decimal(75) / Decimal(360)).quantize(Decimal("0.01"))
-        assert dotation == expected
-        assert dotation == Decimal("131.03")
+        expected = (annual * Decimal(77) / Decimal(365)).quantize(Decimal("0.01"))
+        assert dotation == expected == Decimal("132.68")
+        asset.prorata_360 = True
+        assert asset.get_annual_amortization(2025) == Decimal("131.03")
 
     def test_total_amortization_equals_base_january_start(self, structure_asset):
         """Total over full life must equal the depreciable base (January start)."""
@@ -269,6 +269,19 @@ class TestAmortizationSetup:
         terrain = AmortizationAsset.objects.get(property=property_obj, label="Terrain")
         assert terrain.duration_years is None
         assert terrain.cerfa_category == "terrains"
+
+    def test_initialize_components_keeps_a_declared_30_360_prorata(self, property_obj):
+        setup = AmortizationSetup.objects.create(
+            property=property_obj,
+            total_value=Money(200_000, "EUR"),
+            land_percentage=Decimal("15.00"),
+        )
+        setup.initialize_components()
+        assets = AmortizationAsset.objects.filter(property=property_obj)
+        assert not assets.filter(prorata_360=True).exists()
+        assets.update(prorata_360=True)
+        setup.initialize_components()
+        assert assets.count() == assets.filter(prorata_360=True).count() == 6
 
 
 # ─── Tax service: amortization helpers ───────────────────────────────────────

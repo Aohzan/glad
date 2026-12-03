@@ -231,7 +231,7 @@ class AmortizationAssetAdmin(admin.ModelAdmin):
         "duration_years",
         "is_initial_component",
     )
-    list_filter = ("property", "is_initial_component")
+    list_filter = ("property", "is_initial_component", "prorata_360")
     search_fields = ("property__name", "label")
 
 

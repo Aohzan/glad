@@ -27,6 +27,9 @@ Workbook outputs (Calcul_Liasse, column E = 2025, F = 2026):
   amortissements différés fin 2025   3 796,02
   durée de l'exercice 5CD                  12
   dotation 2026                      7 015,04
+
+The workbook counts the first-year prorata on a 30/360 basis (DAYS360): the
+assets here keep it with ``prorata_360``, Glad counts real days otherwise.
 """
 
 import datetime
@@ -300,6 +303,7 @@ class TestDays360:
 def _asset(value, years, start, category="constructions"):
     return AmortizationAsset(
         label="x",
+        prorata_360=True,
         beginning_date=start,
         value_total=Money(D(str(value)), "EUR"),
         duration_years=years,
@@ -437,6 +441,7 @@ def workbook(db):
     _entry(angers, cat.COOWNERSHIP, "95.25", dec)
     _entry(angers, cat.LOAN_INTEREST, "459.64", dec)
     _entry(angers, cat.LOAN_INSURANCE, "21.12", dec)
+    AmortizationAsset.objects.update(prorata_360=True)
     return [orleans, angers]
 
 
