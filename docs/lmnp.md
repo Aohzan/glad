@@ -32,13 +32,14 @@ ledger + immobilisations ──► LmnpYearInputs(N) ──► compute_year ─�
 
 | Étape | Règle | Classeur | Source |
 |---|---|---|---|
-| Valeur immobilisée | prix d'achat, majoré des frais d'acquisition (notaire, agence, frais de crédit) **uniquement** si le bien a été acheté l'année du début d'activité et si l'option « frais en amortissement » est retenue (option irrévocable) | `1-Biens_Immos!Z277:Z278` | BOI-BIC-CHG-20-20-10 |
+| Valeur immobilisée | prix d'achat, majoré des frais d'acquisition (notaire, agence, autres frais) **uniquement** si le bien a été acheté l'année du début d'activité et si l'option « frais en amortissement » est retenue (option irrévocable) | `1-Biens_Immos!Z277:Z278` | BOI-BIC-CHG-20-20-10 |
+| Frais d'emprunt | frais de dossier et de garantie (`Property.credit_fees`) : frais d'émission d'emprunt, déductibles l'année du paiement, à saisir au grand livre (`misc_deductible`) ; jamais ajoutés à la valeur immobilisée | — | BOI-BIC-CHG-20-30-40 |
 | Début d'amortissement | `max(date d'achat, date de début d'activité LMNP)` (`Property.amortization_start_date`) | `1-Biens_Immos!Z280` | — |
 | Ventilation par composants | terrain = `land_percentage` (non amorti) ; le reste est réparti au prorata des quotes-parts par défaut : gros œuvre 45 % / 70 ans, électricité 6 % / 30 ans, étanchéité 7 % / 25 ans, toiture 8 % / 25 ans, agencements 19 % / 12 ans | `1-Biens_Immos!F32:G38` | BOI 4 A-13-05 (composants) |
 | Dotation annuelle | linéaire : `valeur / durée` | `1-Biens_Immos!Z8…` | art. 39-1-2° CGI |
 | Première année | prorata temporis en base **30/360** : `valeur / (durée × 360) × DAYS360(début, 31/12)` (`days360()` dans `property/utils/date_utils.py`) | `DAYS360(...)` | BOI-BIC-AMT-20-10-30 |
 | Dernière année | reliquat `valeur − Σ dotations précédentes`, pour que le cumul soit exactement égal à la valeur | `W − SUM(...)` | — |
-| Mobilier, travaux | immobilisés au-dessus de 600 € HT (tolérance), sinon passés en charges | — | BOI-BIC-CHG-20-30-10 § 90 |
+| Mobilier, travaux | immobilisés au-dessus de 500 € HT par bien (tolérance), sinon passés en charges ; la tolérance exclut l'équipement initial en mobilier | — | BOI-BIC-CHG-20-30-10 |
 
 Cases : 2033-C 420/430/450/470 (valeurs début), 426/436/456/476 (fin),
 572 (dotations de l'exercice = 2033-B 254), 576 (cumul fin d'exercice).

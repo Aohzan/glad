@@ -591,10 +591,11 @@ class AmortizationInitForm(forms.Form):
     extra_amount = forms.DecimalField(
         label=_("Acquisition fees to include"),
         help_text=_(
-            "Acquisition fees (notary, agency, loan set-up) added to the purchase "
-            "price and depreciated with it. This irrevocable option is only allowed "
-            "when the property was bought in the year the LMNP activity started; "
-            "otherwise the fees are lost. Set to 0 to exclude."
+            "Acquisition fees (notary, agency) added to the purchase price and "
+            "depreciated with it. This irrevocable option is only allowed when the "
+            "property was bought in the year the LMNP activity started; otherwise "
+            "the fees are lost. Set to 0 to exclude. Loan fees are not acquisition "
+            "fees: record them as a deductible expense."
         ),
         min_value=Decimal(0),
         decimal_places=2,
