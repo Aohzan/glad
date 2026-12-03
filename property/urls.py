@@ -123,6 +123,7 @@ urlpatterns = [
     # Accounting dashboard (all LMNP réel properties)
     path("lmnp_accounting/", views.accounting_lmnp_reel, name="lmnp_accounting"),
     path("lmnp_accounting/pdf/", views.lmnp_pdf, name="lmnp_pdf"),
+    path("lmnp_accounting/help/", views.lmnp_help, name="lmnp_help"),
     path(
         "lmnp_accounting/snapshots/",
         views.lmnp_snapshot_list,

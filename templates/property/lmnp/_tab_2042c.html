@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# 2042-C PRO — Déclaration complémentaire                                #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -6,7 +7,7 @@
   <div class="alert alert-info">
     {% icon "info" "me-1" %}
     Reportez ces montants sur votre déclaration de revenus (2042-C PRO), rubrique « Revenus des locations meublées non professionnelles »,
-    régime du bénéfice réel. Les cases indiquées sont celles du déclarant 1.
+    régime du bénéfice réel. Les cases indiquées sont celles du déclarant 1 ({% source "brochure_ir" "p. 173-174" %}).
   </div>
 
   {# 5CD — Durée de l'exercice, only when shorter than 12 months #}
@@ -45,8 +46,8 @@
   <div class="mb-3 small text-body-secondary">
     {% icon "info" "me-1" %}
     Depuis les revenus 2023, il n'existe plus de majoration du bénéfice pour non-adhésion à un organisme de gestion agréé
-    (art. 158-7 CGI). Depuis les revenus 2025, la réduction d'impôt pour frais de comptabilité et d'adhésion à un OGA
-    est supprimée (loi de finances 2025, art. 11 ; BOFiP ACTU-2025-00063) : ces frais sont simplement déductibles (ligne 242).
+    ({% source "cgi_158_7" %}). Depuis les revenus 2025, la réduction d'impôt pour frais de comptabilité et d'adhésion à un OGA
+    est supprimée (loi de finances 2025, art. 11 ; {% source "actu_2025_63" %}) : ces frais sont simplement déductibles (ligne 242).
   </div>
 
   {# Déficits des années antérieures non encore déduits (5GJ..5GA) #}

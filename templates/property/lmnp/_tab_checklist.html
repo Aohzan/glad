@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# Checklist — Vérification des données                                  #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -13,7 +14,7 @@
   <div class="alert {% if notice.level == "warning" %}alert-warning{% else %}alert-info{% endif %} py-2 small mb-2">
     {% if notice.level == "warning" %}{% icon "triangle-alert" "me-1" %}{% else %}{% icon "info" "me-1" %}{% endif %}
     {{ notice.message }}
-    {% if notice.source %}<span class="text-body-secondary">({{ notice.source }})</span>{% endif %}
+    {% if notice.sources %}<span class="text-body-secondary">({% for key, detail in notice.sources %}{% source key detail %}{% if not forloop.last %} ; {% endif %}{% endfor %})</span>{% endif %}
   </div>
   {% endfor %}
 

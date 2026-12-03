@@ -201,6 +201,14 @@ Les écritures du bien sont alors envoyées à ce service.
 
 ## Sources
 
+La page **Règles et sources** (`property:lmnp_help`, onglet de la liasse)
+reprend chaque règle avec le texte qui la fixe. Les sources sont déclarées une
+fois dans `property/services/lmnp_sources.py` et citées dans les gabarits par
+`{% source "<clé>" "<paragraphe>" %}` (`{% load lmnp_sources %}`), qui rend un
+lien vers le BOFiP en vigueur (`/doctrine/<identifiant>`), Légifrance ou le
+formulaire officiel.
+
+
 - [Article 39 C du CGI](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029355753)
 - [BOI-BIC-AMT-20-40-10-20 : amortissement fiscalement déductible des biens loués](https://bofip.impots.gouv.fr/bofip/4527-PGP.html/identifiant=BOI-BIC-AMT-20-40-10-20-20170301)
 - [BOI-BIC-CHAMP-40-20 : déficits des loueurs en meublé non professionnels](https://bofip.impots.gouv.fr/bofip/3610-PGP.html)

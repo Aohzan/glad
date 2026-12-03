@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# 2033-B — Compte de résultat simplifié                                 #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -207,7 +208,7 @@
     <strong>{{ b.plafond_39c|floatformat:0 }} €</strong>.
     Dotation de l'exercice {{ b.amortization_total|floatformat:0 }} € → déduite {{ b.amortization_deductible|floatformat:0 }} €,
     différée {{ b.cerfa_318|floatformat:0 }} € (reportable sans limite de durée, voir l'état de suivi).
-    Sources : art. 39 C II CGI, BOI-BIC-AMT-20-40-10-20 § 40 à 100.
+    Sources : {% source "cgi_39c" "II 2" %}, {% source "boi_amt_20_40_10_20" "§ 40-100" %}.
   </div>
   <table class="table table-sm table-hover">
     <tbody>
@@ -231,7 +232,7 @@
       </tr>
       <tr>
         <td>Amortissements différés antérieurs imputés (art. 39 C) <code class="small">350</code>
-          <span class="text-body-secondary small">= min(stock différé {{ b.deferred_prior|floatformat:0 }} €, plafond − amortissement déduit) (art. 39 C II 3 CGI)</span></td>
+          <span class="text-body-secondary small">= min(stock différé {{ b.deferred_prior|floatformat:0 }} €, plafond − amortissement déduit) ({% source "cgi_39c" "II 3" %})</span></td>
         <td class="text-end {% if b.cerfa_350 %}text-success fw-semibold{% else %}text-body-secondary{% endif %}">{{ b.cerfa_350|floatformat:0 }} €</td>
       </tr>
 

@@ -22,6 +22,7 @@ from property.models import (
     Property,
 )
 from property.services.lmnp_pdf import render_lmnp_pdf
+from property.services.lmnp_rules import filing_deadline
 from property.services.lmnp_snapshot import (
     build_snapshot_payload,
     create_snapshot,
@@ -249,6 +250,19 @@ def _pdf_response(payload: dict, filename: str) -> HttpResponse:
     response = HttpResponse(render_lmnp_pdf(payload), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+def lmnp_help(request: HttpRequest) -> HttpResponse:
+    """The LMNP rules Glad applies, each with its legal source."""
+    current_year = datetime.date.today().year
+    return render(
+        request,
+        "property/lmnp/help.html",
+        {
+            "fiscal_year": current_year - 1,
+            "deadline": filing_deadline(current_year - 1),
+        },
+    )
 
 
 def lmnp_pdf(request: HttpRequest) -> HttpResponse:

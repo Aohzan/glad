@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# État de suivi des amortissements différés art. 39 C (BOI-FORM-000038) #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -5,9 +6,9 @@
   <h5 class="mb-3">État de suivi des amortissements réputés différés (art. 39 C CGI)</h5>
   <div class="alert alert-info">
     {% icon "info" "me-1" %}
-    État libre à joindre à la déclaration de résultat (BOI-BIC-AMT-20-40-10-40 § 1, modèle BOI-FORM-000038), pour
-    l'ensemble de l'activité. Différée N = ligne 318 du 2033-B ; imputée N = ligne 350. Le stock est reportable sans
-    limite de durée (art. 39 C II 3 CGI).
+    État libre à joindre à la déclaration de résultat ({% source "boi_amt_20_40_10_40" "§ 1" %}, modèle
+    {% source "boi_form_38" %}), pour l'ensemble de l'activité. Différée N = ligne 318 du 2033-B ; imputée N = ligne 350.
+    Le stock est reportable sans limite de durée ({% source "cgi_39c" "II 3" %}).
   </div>
   <div class="table-responsive">
     <table class="table table-sm table-hover" style="max-width:900px;">
@@ -71,8 +72,8 @@
   <h6 class="mt-3 mb-2">Déficits fiscaux reportables (art. 156 I-1° ter CGI)</h6>
   <div class="alert alert-info">
     {% icon "info" "me-1" %}
-    Un déficit LMNP de l'année N est imputable sur les revenus LMNP des années N+1 à N+10 (art. 156 I 1° ter CGI,
-    BOI-BIC-CHAMP-40-20 § 240-250), pas sur le revenu global. Il se déclare sur la 2042-C PRO (cases 5GA à 5GJ) :
+    Un déficit LMNP de l'année N est imputable sur les revenus LMNP des années N+1 à N+10
+    ({% source "cgi_156" "I 1° ter" %}, {% source "boi_champ_40_20" "§ 240-250" %}), pas sur le revenu global. Il se déclare sur la 2042-C PRO (cases 5GA à 5GJ) :
     l'administration l'impute, les plus anciens d'abord.
   </div>
   {% if accounting.form_2042c.deficit_history %}

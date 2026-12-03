@@ -1838,7 +1838,7 @@ def get_lmnp_notices(properties: list, year: int) -> list[dict]:
                 "opt for the super-simplified accounting and record at the "
                 "closing the rents due and the expenses owed for the year."
             ),
-            "source": "art. 38-2 bis et 302 septies A ter A CGI",
+            "sources": [("cgi_38_2bis", ""), ("cgi_302_septies", "")],
         }
     ]
     rents = sum(
@@ -1856,7 +1856,7 @@ def get_lmnp_notices(properties: list, year: int) -> list[dict]:
                     "income of the household. Glad only handles the LMNP status."
                 )
                 % {"rents": rents, "threshold": LMP_REVENUE_THRESHOLD},
-                "source": "art. 155 IV CGI",
+                "sources": [("cgi_155", "IV"), ("boi_champ_40_10", "")],
             }
         )
     owners = {
@@ -1873,7 +1873,7 @@ def get_lmnp_notices(properties: list, year: int) -> list[dict]:
                     "computes one activity for the whole household, each owner "
                     "declares their share of it."
                 ),
-                "source": "",
+                "sources": [],
             }
         )
     fee_option = _fee_option_notice(properties)
@@ -1891,7 +1891,7 @@ def get_lmnp_notices(properties: list, year: int) -> list[dict]:
                         "capital gain with the amortization deducted added back."
                     )
                     % {"name": prop.name, "year": year},
-                    "source": "2042-C PRO ; art. 150 VB III CGI",
+                    "sources": [("brochure_ir", "p. 173"), ("cgi_150vb", "III")],
                 }
             )
     return notices
