@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 23:00+0100\n"
+"POT-Creation-Date: 2026-12-04 08:49+0100\n"
 "PO-Revision-Date: 2025-06-23 12:00+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -293,7 +293,7 @@ msgstr "Import / export CSV"
 
 #: base/context_processors.py:48 base/search_views.py:75
 #: base/services/dashboard.py:47 notifications/registry.py:24
-#: property/forms.py:950 property/models/fiscal.py:34 templates/base.html:58
+#: property/forms.py:955 property/models/fiscal.py:34 templates/base.html:58
 #: templates/property/edit_manager.html:13
 #: templates/property/edit_tenant.html:13 templates/property/index.html:6
 msgid "Properties"
@@ -321,7 +321,7 @@ msgstr "SCPI"
 msgid "All Loans"
 msgstr "Tous les prêts"
 
-#: base/context_processors.py:51 property/notifications.py:115
+#: base/context_processors.py:51 property/notifications.py:106
 #: templates/base.html:78 templates/property/occurrence_checks.html:4
 #: templates/property/occurrence_checks.html:10
 msgid "Entries to check"
@@ -421,7 +421,7 @@ msgid "Document deleted."
 msgstr "Document supprimé."
 
 #: base/forms.py:61 finance/models/other_asset.py:194
-#: property/models/ledger.py:320 property/models/scpi.py:161
+#: property/models/ledger.py:327 property/models/scpi.py:161
 #: property/models/scpi.py:586 rental/models.py:201
 #: templates/budget/year_detail.html:58
 #: templates/finance/_deposits_panel.html:15
@@ -618,7 +618,7 @@ msgid "scheduled jobs"
 msgstr "tâches planifiées"
 
 #: base/models.py:258 property/models/lease.py:195 property/models/lease.py:278
-#: property/models/ledger.py:306 rental/models.py:39 rental/models.py:151
+#: property/models/ledger.py:313 rental/models.py:39 rental/models.py:151
 #: rental/models.py:198 rental/models.py:328 rental/models.py:385
 #: rental/notifications.py:37 templates/property/detail.html:437
 #: templates/property/detail_panel_cashflow.html:126
@@ -704,7 +704,7 @@ msgstr "Pour une attestation ou un diagnostic qui expire."
 
 #: base/models.py:294 budget/models.py:199 budget/models.py:265
 #: finance/models/investment_account.py:510 finance/models/other_asset.py:115
-#: property/models/asset.py:1071 property/models/fiscal.py:42
+#: property/models/asset.py:1124 property/models/fiscal.py:42
 #: property/models/scpi.py:73 property/models/scpi.py:596 rental/models.py:144
 #: templates/budget/year_detail.html:183
 #: templates/finance/_euro_fund_rates_panel.html:35
@@ -993,9 +993,9 @@ msgstr "Compte d'épargne"
 msgid "Investment account"
 msgstr "Compte d'investissement"
 
-#: base/services/ownership.py:132 property/models/asset.py:867
-#: property/models/asset.py:1016 property/models/lease.py:60
-#: property/models/ledger.py:298 property/models/management.py:38
+#: base/services/ownership.py:132 property/models/asset.py:868
+#: property/models/asset.py:1069 property/models/lease.py:60
+#: property/models/ledger.py:305 property/models/management.py:38
 #: rental/models.py:94 templates/base.html:114
 #: templates/dashboard/_property.html:28 templates/property/all_loans.html:99
 #: templates/property/index.html:4 templates/property/index.html:68
@@ -1080,7 +1080,7 @@ msgid "Job “%(job)s” started."
 msgstr "Tâche « %(job)s » lancée."
 
 #: budget/forms.py:76 budget/models.py:246 finance/models/other_asset.py:75
-#: property/models/ledger.py:334 templates/budget/import_preview.html:33
+#: property/models/ledger.py:341 templates/budget/import_preview.html:33
 #: templates/finance/other_asset_detail.html:38
 #: templates/finance/other_asset_list.html:22
 #: templates/property/_report_category_table.html:11
@@ -1120,7 +1120,7 @@ msgstr "Aucune (premier niveau)"
 #: finance/models/investment_account.py:503 templates/budget/index.html:51
 #: templates/budget/year_detail.html:10 templates/budget/year_detail.html:144
 #: templates/finance/_euro_fund_rates_panel.html:33
-#: templates/property/detail_panel_amortization.html:245
+#: templates/property/detail_panel_amortization.html:253
 msgid "Year"
 msgstr "Année"
 
@@ -1285,11 +1285,11 @@ msgstr "ligne de budget"
 msgid "budget lines"
 msgstr "lignes de budget"
 
-#: budget/models.py:248 property/models/asset.py:1020
+#: budget/models.py:248 property/models/asset.py:1073
 #: templates/budget/import_preview.html:34
 #: templates/budget/year_detail.html:142
 #: templates/property/_valid_categories_table.html:6
-#: templates/property/detail_panel_amortization.html:151
+#: templates/property/detail_panel_amortization.html:159
 #: templates/rental/lease_departure.html:115
 #: templates/rental/lease_departure.html:121
 #: templates/rental/reconciliation_detail.html:32
@@ -1651,13 +1651,13 @@ msgstr "Autres ressources"
 msgid "Loan principal"
 msgstr "Capital du prêt"
 
-#: budget/services/summary.py:325 property/models/ledger.py:181
+#: budget/services/summary.py:325 property/models/ledger.py:188
 #: property/services/cashflow.py:179
 #: templates/property/detail_panel_cashflow.html:539
 msgid "Loan interest"
 msgstr "Intérêts du prêt"
 
-#: budget/services/summary.py:326 property/models/ledger.py:188
+#: budget/services/summary.py:326 property/models/ledger.py:195
 #: property/services/cashflow.py:183
 #: templates/property/detail_panel_cashflow.html:541
 msgid "Loan insurance"
@@ -1890,7 +1890,7 @@ msgstr "Épargne"
 msgid "Data type to import"
 msgstr "Type de données à importer"
 
-#: finance/forms.py:192 property/forms.py:984
+#: finance/forms.py:192 property/forms.py:989
 msgid "CSV File"
 msgstr "Fichier CSV"
 
@@ -1935,9 +1935,9 @@ msgstr ""
 msgid "An ISIN is needed to update the price automatically."
 msgstr "Un ISIN est nécessaire pour mettre à jour le cours automatiquement."
 
-#: finance/forms.py:525 property/forms.py:955 property/models/lease.py:74
+#: finance/forms.py:525 property/forms.py:960 property/models/lease.py:74
 #: property/models/management.py:46
-#: templates/property/detail_panel_amortization.html:152
+#: templates/property/detail_panel_amortization.html:160
 #: templates/property/detail_panel_leases.html:53
 #: templates/property/detail_panel_mandate.html:30
 #: templates/property/edit_lease.html:104
@@ -1946,7 +1946,7 @@ msgstr "Un ISIN est nécessaire pour mettre à jour le cours automatiquement."
 msgid "Start date"
 msgstr "Date de début"
 
-#: finance/forms.py:528 property/forms.py:963 property/models/lease.py:75
+#: finance/forms.py:528 property/forms.py:968 property/models/lease.py:75
 #: property/models/management.py:50 templates/property/detail.html:529
 #: templates/property/detail_panel_cashflow.html:193
 #: templates/property/detail_panel_leases.html:57
@@ -2291,7 +2291,7 @@ msgstr "valeurs d'autres actifs"
 #: templates/finance/investment_detail.html:150
 #: templates/property/csv_confirm.html:53 templates/property/detail.html:357
 #: templates/property/detail.html:565
-#: templates/property/detail_panel_amortization.html:153
+#: templates/property/detail_panel_amortization.html:161
 #: templates/property/scpi_fund_detail.html:360
 #: templates/property/scpi_theoretical_value_form.html:46
 msgid "Value"
@@ -3012,7 +3012,7 @@ msgstr "La notification de test a échoué : %(error)s"
 msgid "Channel “%(name)s” deleted."
 msgstr "Canal « %(name)s » supprimé."
 
-#: property/forms.py:71 property/models/ledger.py:326
+#: property/forms.py:71 property/models/ledger.py:333
 #: templates/property/detail.html:476
 #: templates/property/detail_panel_cashflow.html:118
 msgid "Reference period"
@@ -3070,64 +3070,67 @@ msgstr "Frais d'acquisition à inclure"
 
 #: property/forms.py:619
 msgid ""
-"Acquisition fees (notary, agency) added to the purchase price and "
-"depreciated with it. This irrevocable option is only allowed when the "
-"property was bought in the year the LMNP activity started; otherwise the "
-"fees are lost. Set to 0 to exclude. Loan fees are not acquisition fees: "
-"record them as a deductible expense."
+"Acquisition fees (notary, agency, other) added to the purchase price and "
+"depreciated with it. Set to 0 to deduct them as an expense of the first year "
+"instead. The choice is irrevocable and covers every property of the LMNP "
+"activity. Loan fees are not acquisition fees: record them as a deductible "
+"expense."
 msgstr ""
-"Frais d'acquisition (notaire, agence) ajoutés au prix d'achat et amortis "
-"avec lui. Cette option irrévocable n'est possible que si le bien a été "
-"acheté l'année du début de l'activité LMNP ; sinon les frais sont perdus. "
-"Mettre 0 pour exclure. Les frais d'emprunt ne sont pas des frais "
-"d'acquisition : saisissez-les comme une charge déductible."
+"Frais d'acquisition (notaire, agence, autres frais) ajoutés au prix d'achat "
+"et amortis avec lui. Mettre 0 pour les déduire plutôt en charges la première "
+"année. Le choix est irrévocable et vaut pour tous les biens de l'activité "
+"LMNP. Les frais d'emprunt ne sont pas des frais d'acquisition : saisissez-"
+"les comme une charge déductible."
 
-#: property/forms.py:639 property/models/asset.py:881
+#: property/forms.py:639 property/models/asset.py:882
 msgid "Land percentage (%)"
 msgstr "Pourcentage du terrain (%)"
 
-#: property/forms.py:641 property/models/asset.py:883
-msgid ""
-"Non-depreciable land share as a percentage of total value. Default: 15 %."
-msgstr ""
-"Part de terrain non amortissable en pourcentage de la valeur totale. "
-"Défaut : 15 %."
-
-#: property/forms.py:665 property/models/asset.py:889
-#: templates/property/detail_panel_amortization.html:134
+#: property/forms.py:661 property/models/asset.py:892
+#: templates/property/detail_panel_amortization.html:142
 msgid "Date of entry into service"
 msgstr "Date de mise en service"
 
 #: property/forms.py:684
 msgid ""
-"The property was bought before the year the LMNP activity started: its "
-"acquisition fees cannot be depreciated."
+"The other LMNP properties capitalise their acquisition fees, and the option "
+"covers the whole activity: include the fees of this property too."
 msgstr ""
-"Le bien a été acheté avant l'année de début de l'activité LMNP : ses frais "
-"d'acquisition ne peuvent pas être amortis."
+"Les autres biens LMNP amortissent leurs frais d'acquisition, et l'option "
+"vaut pour toute l'activité : incluez aussi les frais de ce bien."
 
-#: property/forms.py:901 property/models/asset.py:256
+#: property/forms.py:692
+msgid ""
+"The other LMNP properties deduct their acquisition fees as expenses, and the "
+"option covers the whole activity: set them to 0 here, they are deducted in "
+"the first year."
+msgstr ""
+"Les autres biens LMNP déduisent leurs frais d'acquisition en charges, et "
+"l'option vaut pour toute l'activité : mettez 0 ici, ils sont déduits la "
+"première année."
+
+#: property/forms.py:906 property/models/asset.py:256
 #: property/models/scpi.py:620 templates/property/_dividend_table_header.html:5
 msgid "Payment date"
 msgstr "Date de paiement"
 
-#: property/forms.py:917 templates/admin/bulk_update_date.html:27
+#: property/forms.py:922 templates/admin/bulk_update_date.html:27
 msgid "Update"
 msgstr "Mise à jour"
 
-#: property/forms.py:924 property/models/scpi.py:626
+#: property/forms.py:929 property/models/scpi.py:626
 #: templates/property/_dividend_table_header.html:6
 #: templates/property/scpi_dividend_batch.html:45
 msgid "Gross amount"
 msgstr "Montant brut"
 
-#: property/forms.py:932 property/models/scpi.py:632
+#: property/forms.py:937 property/models/scpi.py:632
 #: templates/property/_dividend_table_header.html:7
 #: templates/property/scpi_dividend_batch.html:46
 msgid "Net amount"
 msgstr "Montant net"
 
-#: property/forms.py:986
+#: property/forms.py:991
 msgid ""
 "CSV file with the columns date, amount, category and description, separated "
 "by ; or ,"
@@ -3135,27 +3138,27 @@ msgstr ""
 "Fichier CSV avec les colonnes date, amount, category et description, "
 "séparées par ; ou ,"
 
-#: property/forms.py:1000 templates/property/resale_simulation.html:65
+#: property/forms.py:1005 templates/property/resale_simulation.html:65
 msgid "Sale price"
 msgstr "Prix de vente"
 
-#: property/forms.py:1007
+#: property/forms.py:1012
 msgid "Sale date"
 msgstr "Date de vente"
 
-#: property/forms.py:1013 templates/property/resale_simulation.html:66
+#: property/forms.py:1018 templates/property/resale_simulation.html:66
 msgid "Fees paid by the seller"
 msgstr "Frais à la charge du vendeur"
 
-#: property/forms.py:1014
+#: property/forms.py:1019
 msgid "Agency fees paid by the seller, diagnostics…"
 msgstr "Frais d'agence payés par le vendeur, diagnostics…"
 
-#: property/forms.py:1022
+#: property/forms.py:1027
 msgid "Works not already deducted"
 msgstr "Travaux non déjà déduits"
 
-#: property/forms.py:1024
+#: property/forms.py:1029
 msgid ""
 "Construction, extension or improvement works with invoices, not deducted "
 "from rental income nor amortized."
@@ -3163,11 +3166,11 @@ msgstr ""
 "Travaux de construction, d'agrandissement ou d'amélioration justifiés par "
 "des factures, ni déduits des revenus locatifs ni amortis."
 
-#: property/forms.py:1034
+#: property/forms.py:1039
 msgid "Main residence at the time of the sale (exempt)"
 msgstr "Résidence principale au jour de la vente (exonérée)"
 
-#: property/forms.py:1039
+#: property/forms.py:1044
 msgid "Student, senior or care residence (no LMNP reintegration)"
 msgstr "Résidence étudiante, senior ou EHPAD (pas de réintégration LMNP)"
 
@@ -3272,7 +3275,7 @@ msgid "Condo"
 msgstr "Condo"
 
 #: property/models/asset.py:293
-#: templates/property/detail_panel_amortization.html:132
+#: templates/property/detail_panel_amortization.html:140
 msgid "Land"
 msgstr "Terrain"
 
@@ -3350,7 +3353,7 @@ msgstr "Valeur d'achat"
 msgid "Purchase price of the property, excluding fees."
 msgstr "Prix d'achat du bien, hors frais."
 
-#: property/models/asset.py:383 property/views/fiscal_views.py:62
+#: property/models/asset.py:383 property/views/fiscal_views.py:64
 msgid "Notary fees"
 msgstr "Frais de notaire"
 
@@ -3358,7 +3361,7 @@ msgstr "Frais de notaire"
 msgid "Notary fees paid at the time of purchase."
 msgstr "Frais de notaire payés lors de l'acquisition."
 
-#: property/models/asset.py:391 property/views/fiscal_views.py:63
+#: property/models/asset.py:391 property/views/fiscal_views.py:65
 msgid "Agency fees"
 msgstr "Frais d'agence"
 
@@ -3366,7 +3369,7 @@ msgstr "Frais d'agence"
 msgid "Intermediary fees (agencies, headhunters, etc.)."
 msgstr "Frais d'intermediaires (agences, chasseurs…)"
 
-#: property/models/asset.py:399 property/views/fiscal_views.py:64
+#: property/models/asset.py:399 property/views/fiscal_views.py:66
 msgid "Other fees"
 msgstr "Autres frais"
 
@@ -3471,7 +3474,7 @@ msgstr "Date du DPE"
 msgid "Date the energy performance diagnosis was carried out."
 msgstr "Date de réalisation du diagnostic de performance énergétique."
 
-#: property/models/asset.py:500 property/models/ledger.py:270
+#: property/models/asset.py:500 property/models/ledger.py:277
 msgid "None"
 msgstr "Aucune"
 
@@ -3561,45 +3564,55 @@ msgstr "Saisissez les tantièmes du lot."
 msgid "The shares of the lot exceed the total."
 msgstr "Les tantièmes du lot dépassent le total."
 
-#: property/models/asset.py:823
+#: property/models/asset.py:824
 msgid "property value"
 msgstr "valeur de propriété"
 
-#: property/models/asset.py:824
+#: property/models/asset.py:825
 msgid "property values"
 msgstr "valeurs de propriétés"
 
-#: property/models/asset.py:828
+#: property/models/asset.py:829
 msgid "Manual"
 msgstr "Manuel"
 
-#: property/models/asset.py:829 templates/property/detail.html:103
+#: property/models/asset.py:830 templates/property/detail.html:103
 msgid "DVF estimate"
 msgstr "Estimation DVF"
 
-#: property/models/asset.py:837 templates/finance/_deposits_panel.html:18
+#: property/models/asset.py:838 templates/finance/_deposits_panel.html:18
 #: templates/finance/_edit_deposit_fields.html:20
 msgid "Source"
 msgstr "Source"
 
-#: property/models/asset.py:860
+#: property/models/asset.py:861
 msgid "amortization setup"
 msgstr "paramétrage d'amortissement"
 
-#: property/models/asset.py:861
+#: property/models/asset.py:862
 msgid "amortization setups"
 msgstr "paramétrages d'amortissement"
 
-#: property/models/asset.py:872
+#: property/models/asset.py:873
 msgid "Total value to depreciate"
 msgstr "Valeur totale à amortir"
 
-#: property/models/asset.py:874
+#: property/models/asset.py:875
 msgid "Total acquisition value used as the base for depreciation (excl. land)."
 msgstr ""
 "Valeur d'acquisition totale servant de base à l'amortissement (hors terrain)."
 
-#: property/models/asset.py:891
+#: property/models/asset.py:884
+msgid ""
+"Non-depreciable land share, as a percentage of the value. No text sets it: "
+"take the land value given in the deed, an expert valuation or comparable "
+"sales, and keep the evidence."
+msgstr ""
+"Part non amortissable du terrain, en pourcentage de la valeur. Aucun texte "
+"ne la fixe : retenez la valeur du terrain indiquée dans l'acte, une "
+"expertise ou des ventes comparables, et gardez-en la preuve."
+
+#: property/models/asset.py:894
 msgid ""
 "Date the property was first available for rent, when it is later than the "
 "start of the LMNP activity (e.g. works before the first lease). The standard "
@@ -3611,40 +3624,40 @@ msgstr ""
 "travaux avant le premier bail). Les composants standard sont amortis à "
 "partir de cette date. Laisser vide pour démarrer avec l'activité."
 
-#: property/models/asset.py:1005
+#: property/models/asset.py:1058
 msgid "immobilisation"
 msgstr "immobilisation"
 
-#: property/models/asset.py:1006
+#: property/models/asset.py:1059
 msgid "immobilisations"
 msgstr "immobilisations"
 
-#: property/models/asset.py:1021
+#: property/models/asset.py:1074
 msgid "Description of the asset, e.g. 'Toiture', 'Cuisine équipée'."
 msgstr "Description de l'immobilisation, ex. 'Toiture', 'Cuisine équipée'."
 
-#: property/models/asset.py:1024
+#: property/models/asset.py:1077
 msgid "Beginning date"
 msgstr "Date de début"
 
-#: property/models/asset.py:1025
+#: property/models/asset.py:1078
 msgid "Date of the beginning of the asset's useful life."
 msgstr "Date de début de l'amortissement."
 
-#: property/models/asset.py:1030 templates/finance/holding_detail.html:95
+#: property/models/asset.py:1083 templates/finance/holding_detail.html:95
 #: templates/finance/investment_detail.html:34
 msgid "Total value"
 msgstr "Valeur totale"
 
-#: property/models/asset.py:1032
+#: property/models/asset.py:1085
 msgid "Total acquisition value of this asset (including VAT if applicable)."
 msgstr "Valeur totale d'acquisition de cet élément (TTC si applicable)."
 
-#: property/models/asset.py:1036
+#: property/models/asset.py:1089
 msgid "Duration (years)"
 msgstr "Durée (ans)"
 
-#: property/models/asset.py:1038
+#: property/models/asset.py:1091
 msgid ""
 "Amortization duration in years. Leave blank for non-depreciable assets (e.g. "
 "land)."
@@ -3652,37 +3665,37 @@ msgstr ""
 "Durée d'amortissement en années. Laisser vide pour les actifs non "
 "amortissables (ex. : terrain)."
 
-#: property/models/asset.py:1045
+#: property/models/asset.py:1098
 msgid "Initial component"
 msgstr "Composant initial"
 
-#: property/models/asset.py:1047
+#: property/models/asset.py:1100
 msgid "Set automatically when created by the standard amortization setup."
 msgstr ""
 "Défini automatiquement lors de la création par le paramétrage "
 "d'amortissement standard."
 
-#: property/models/asset.py:1052 templates/property/edit_amortization.html:119
+#: property/models/asset.py:1105 templates/property/edit_amortization.html:119
 msgid "Terrains"
 msgstr "Terrains"
 
-#: property/models/asset.py:1053 templates/property/edit_amortization.html:128
+#: property/models/asset.py:1106 templates/property/edit_amortization.html:128
 msgid "Constructions"
 msgstr "Constructions"
 
-#: property/models/asset.py:1054 templates/property/edit_amortization.html:140
+#: property/models/asset.py:1107 templates/property/edit_amortization.html:140
 msgid "Installations générales"
 msgstr "Installations générales"
 
-#: property/models/asset.py:1055 templates/property/edit_amortization.html:153
+#: property/models/asset.py:1108 templates/property/edit_amortization.html:153
 msgid "Autres immobilisations corporelles"
 msgstr "Autres immobilisations corporelles"
 
-#: property/models/asset.py:1062
+#: property/models/asset.py:1115
 msgid "Cerfa 2033-C category"
 msgstr "Catégorie cerfa 2033-C"
 
-#: property/models/asset.py:1064
+#: property/models/asset.py:1117
 msgid ""
 "Asset category for cerfa 2033-C: terrains, constructions, installations "
 "générales, or autres immobilisations corporelles."
@@ -3690,15 +3703,28 @@ msgstr ""
 "Catégorie d'actif pour le cerfa 2033-C : terrains, constructions, "
 "installations générales, ou autres immobilisations corporelles."
 
-#: property/models/asset.py:1072
+#: property/models/asset.py:1125
 msgid "Optional free-text notes about this asset."
 msgstr "Notes libres sur cette immobilisation."
 
-#: property/models/asset.py:1078
+#: property/models/asset.py:1129
+msgid "First-year prorata on a 30/360 basis"
+msgstr "Prorata de première année en base 30/360"
+
+#: property/models/asset.py:1131
+msgid ""
+"Set on the assets whose first year was declared with the former 30/360 "
+"prorata, so that the filed figures and their carryforwards do not change."
+msgstr ""
+"Posé sur les immobilisations dont la première année a été déclarée avec "
+"l'ancien prorata 30/360, pour que les montants déclarés et leurs reports ne "
+"changent pas."
+
+#: property/models/asset.py:1140
 msgid "Source transactions"
 msgstr "Transactions associées"
 
-#: property/models/asset.py:1080
+#: property/models/asset.py:1142
 msgid ""
 "Ledger entries recording the payment(s) for this asset. Linked transactions "
 "are excluded from deductible charges to avoid double-counting."
@@ -3777,12 +3803,12 @@ msgstr "Étudiant (meublé)"
 msgid "Commercial"
 msgstr "Commercial"
 
-#: property/models/lease.py:38 property/models/ledger.py:271
+#: property/models/lease.py:38 property/models/ledger.py:278
 #: property/models/scpi.py:33 templates/budget/year_detail.html:123
 msgid "Monthly"
 msgstr "Mensuel"
 
-#: property/models/lease.py:39 property/models/ledger.py:272
+#: property/models/lease.py:39 property/models/ledger.py:279
 #: property/models/scpi.py:34
 msgid "Quarterly"
 msgstr "Trimestriel"
@@ -4063,27 +4089,31 @@ msgstr "CFE"
 msgid "Miscellaneous deductible"
 msgstr "Charges diverses déductibles"
 
-#: property/models/ledger.py:195
+#: property/models/ledger.py:181 templates/property/resale_simulation.html:70
+msgid "Acquisition fees"
+msgstr "Frais d'acquisition"
+
+#: property/models/ledger.py:202
 msgid "Rental guarantee"
 msgstr "Garantie Loyer Impayée"
 
-#: property/models/ledger.py:203
+#: property/models/ledger.py:210
 msgid "Loan capital repayment"
 msgstr "Remboursement du capital"
 
-#: property/models/ledger.py:210 rental/services/departure.py:189
+#: property/models/ledger.py:217 rental/services/departure.py:189
 msgid "Deposit returned"
 msgstr "Dépôt restitué"
 
-#: property/models/ledger.py:217
+#: property/models/ledger.py:224
 msgid "Other non-deductible"
 msgstr "Autres charges non déductibles"
 
-#: property/models/ledger.py:224
+#: property/models/ledger.py:231
 msgid "ALUR works fund"
 msgstr "Fonds travaux (ALUR)"
 
-#: property/models/ledger.py:252 templates/property/detail.html:398
+#: property/models/ledger.py:259 templates/property/detail.html:398
 #: templates/property/detail.html:421
 #: templates/property/detail_panel_balance.html:64
 #: templates/property/detail_panel_cashflow.html:85
@@ -4093,34 +4123,34 @@ msgstr "Fonds travaux (ALUR)"
 msgid "Income"
 msgstr "Revenu"
 
-#: property/models/ledger.py:253 templates/property/detail.html:402
+#: property/models/ledger.py:260 templates/property/detail.html:402
 #: templates/property/detail_panel_cashflow.html:94
 #: templates/property/detail_panel_cashflow.html:294
 #: templates/property/occurrence_checks.html:85
 msgid "Expense"
 msgstr "Dépense"
 
-#: property/models/ledger.py:273
+#: property/models/ledger.py:280
 msgid "Biannual"
 msgstr "Biannuel"
 
-#: property/models/ledger.py:274 templates/budget/year_detail.html:123
+#: property/models/ledger.py:281 templates/budget/year_detail.html:123
 msgid "Yearly"
 msgstr "Annuel"
 
-#: property/models/ledger.py:285
+#: property/models/ledger.py:292
 msgid "ledger entry"
 msgstr "écriture comptable"
 
-#: property/models/ledger.py:286
+#: property/models/ledger.py:293
 msgid "ledger entries"
 msgstr "écritures comptables"
 
-#: property/models/ledger.py:311
+#: property/models/ledger.py:318
 msgid "Flow type"
 msgstr "Type de flux"
 
-#: property/models/ledger.py:316 templates/budget/import_preview.html:36
+#: property/models/ledger.py:323 templates/budget/import_preview.html:36
 #: templates/budget/year_detail.html:58
 #: templates/finance/_deposits_panel.html:16
 #: templates/finance/_edit_deposit_fields.html:3 templates/operations.html:23
@@ -4137,33 +4167,33 @@ msgstr "Type de flux"
 msgid "Amount"
 msgstr "Montant"
 
-#: property/models/ledger.py:317
+#: property/models/ledger.py:324
 msgid "Always positive. Use flow_type to indicate income or expense."
 msgstr "Toujours positif. Utiliser flow_type pour indiquer revenu ou dépense."
 
-#: property/models/ledger.py:321
+#: property/models/ledger.py:328
 msgid "Date of the entry (or start date for recurring entries)."
 msgstr "Date de l'écriture (ou date de début pour les écritures récurrentes)."
 
-#: property/models/ledger.py:328
+#: property/models/ledger.py:335
 msgid "The month/period this entry covers, e.g. first day of March 2024."
 msgstr ""
 "Le mois/période que couvre cette écriture, ex. premier jour de mars 2024."
 
-#: property/models/ledger.py:340 templates/property/detail.html:495
+#: property/models/ledger.py:347 templates/property/detail.html:495
 #: templates/property/detail_panel_cashflow.html:158
 msgid "Third party"
 msgstr "Tiers"
 
-#: property/models/ledger.py:341
+#: property/models/ledger.py:348
 msgid "Optional. Name of the third party (tenant, supplier, etc.)."
 msgstr "Optionnel. Nom du tiers (locataire, fournisseur, etc.)."
 
-#: property/models/ledger.py:346
+#: property/models/ledger.py:353
 msgid "Recoverable from the tenant"
 msgstr "Récupérable auprès du locataire"
 
-#: property/models/ledger.py:348
+#: property/models/ledger.py:355
 msgid ""
 "An expense the tenant reimburses through the charges (décret n° 87-713): "
 "water, collective heating, lift, upkeep of the common parts, household waste "
@@ -4174,24 +4204,24 @@ msgstr ""
 "d'enlèvement des ordures ménagères… Comptée dans la régularisation annuelle "
 "des charges."
 
-#: property/models/ledger.py:359
+#: property/models/ledger.py:366
 msgid "Recurrence type"
 msgstr "Type de récurrence"
 
-#: property/models/ledger.py:364
+#: property/models/ledger.py:371
 msgid "Recurrence end date"
 msgstr "Date de fin de récurrence"
 
-#: property/models/ledger.py:365
+#: property/models/ledger.py:372
 msgid "End date for recurring entries (leave empty for indefinite)."
 msgstr ""
 "Date de fin pour les écritures récurrentes (laisser vide pour indéfini)."
 
-#: property/models/ledger.py:386
+#: property/models/ledger.py:393
 msgid "Amount must be positive."
 msgstr "Le montant doit être positif."
 
-#: property/models/ledger.py:393
+#: property/models/ledger.py:400
 #, python-format
 msgid ""
 "Category '%(cat)s' is not valid for an INCOME entry. Use a revenue category "
@@ -4200,7 +4230,7 @@ msgstr ""
 "La catégorie '%(cat)s' n'est pas valide pour une écriture REVENU. Utiliser "
 "une catégorie de revenu ou définir flow_type sur DÉPENSE."
 
-#: property/models/ledger.py:401
+#: property/models/ledger.py:408
 #, python-format
 msgid ""
 "Category '%(cat)s' is not valid for an EXPENSE entry. Use an expense "
@@ -4209,54 +4239,54 @@ msgstr ""
 "La catégorie '%(cat)s' n'est pas valide pour une écriture DÉPENSE. Utiliser "
 "une catégorie de dépense ou définir flow_type sur REVENU."
 
-#: property/models/ledger.py:560
+#: property/models/ledger.py:567
 msgid "Parent entry"
 msgstr "Écriture parente"
 
-#: property/models/ledger.py:562
+#: property/models/ledger.py:569
 msgid "Occurrence date"
 msgstr "Date d'occurrence"
 
-#: property/models/ledger.py:563
+#: property/models/ledger.py:570
 msgid "Is deleted"
 msgstr "Est supprimé"
 
-#: property/models/ledger.py:569
+#: property/models/ledger.py:576
 msgid "Amount override"
 msgstr "Montant personnalisé"
 
-#: property/models/ledger.py:575
+#: property/models/ledger.py:582
 msgid "Description override"
 msgstr "Description personnalisée"
 
-#: property/models/ledger.py:580
+#: property/models/ledger.py:587
 msgid "Notes override"
 msgstr "Notes personnalisées"
 
-#: property/models/ledger.py:584
+#: property/models/ledger.py:591
 msgid "Is checked"
 msgstr "Pointée"
 
-#: property/models/ledger.py:585
+#: property/models/ledger.py:592
 msgid "The planned transfer has been verified on the bank account."
 msgstr "Le virement prévu a été vérifié sur le compte bancaire."
 
-#: property/models/ledger.py:590
+#: property/models/ledger.py:597
 #: templates/property/detail_panel_cashflow.html:259
 #: templates/property/occurrence_checks.html:64
 #: templates/property/occurrence_checks.html:98
 msgid "Actual date"
 msgstr "Date réelle"
 
-#: property/models/ledger.py:591
+#: property/models/ledger.py:598
 msgid "Actual transfer date, when it differs from the planned date."
 msgstr "Date réelle du virement, lorsqu'elle diffère de la date prévue."
 
-#: property/models/ledger.py:595
+#: property/models/ledger.py:602
 msgid "ledger entry exception"
 msgstr "exception d'écriture comptable"
 
-#: property/models/ledger.py:596
+#: property/models/ledger.py:603
 msgid "ledger entry exceptions"
 msgstr "exceptions d'écritures comptables"
 
@@ -4504,72 +4534,72 @@ msgstr "Dividende brut avant tout prélèvement fiscal."
 msgid "Net dividend received after withholding tax."
 msgstr "Dividende net reçu après prélèvements fiscaux."
 
-#: property/notifications.py:36
+#: property/notifications.py:37
 #, python-format
 msgid "%(count)d recurring entry to check"
 msgid_plural "%(count)d recurring entries to check"
 msgstr[0] "%(count)d écriture récurrente à pointer"
 msgstr[1] "%(count)d écritures récurrentes à pointer"
 
-#: property/notifications.py:41
+#: property/notifications.py:42
 #, python-format
 msgid "The oldest one is %(days)d days old."
 msgstr "La plus ancienne date de %(days)d jours."
 
-#: property/notifications.py:70
+#: property/notifications.py:61
 #, python-format
 msgid "The checklist reports %(count)d issue."
 msgid_plural "The checklist reports %(count)d issues."
 msgstr[0] "La checklist signale %(count)d problème."
 msgstr[1] "La checklist signale %(count)d problèmes."
 
-#: property/notifications.py:78
+#: property/notifications.py:69
 #, python-format
 msgid "The declaration of %(year)d is not frozen yet."
 msgstr "La déclaration %(year)d n'est pas encore figée."
 
-#: property/notifications.py:82
+#: property/notifications.py:73
 #, python-format
 msgid "LMNP tax return for %(year)d due on %(date)s"
 msgstr "Liasse LMNP %(year)d à déposer le %(date)s"
 
-#: property/notifications.py:94
+#: property/notifications.py:85
 msgid "Property tax (taxe foncière)"
 msgstr "Taxe foncière"
 
-#: property/notifications.py:99
+#: property/notifications.py:90
 msgid "Business property tax (CFE)"
 msgstr "Cotisation foncière des entreprises (CFE)"
 
-#: property/notifications.py:105
+#: property/notifications.py:96
 #, python-format
 msgid "%(tax)s to pay"
 msgstr "%(tax)s à payer"
 
-#: property/notifications.py:117
+#: property/notifications.py:108
 msgid ""
 "Recurring entries (rents, charges, loans…) not checked on the bank account."
 msgstr ""
 "Écritures récurrentes (loyers, charges, prêts…) non pointées sur le compte "
 "bancaire."
 
-#: property/notifications.py:123
+#: property/notifications.py:114
 msgid "Late by more than (days)"
 msgstr "En retard de plus de (jours)"
 
-#: property/notifications.py:136
+#: property/notifications.py:127
 msgid "Rent revision"
 msgstr "Révision du loyer"
 
-#: property/notifications.py:137
+#: property/notifications.py:128
 msgid "The yearly IRL revision of a lease is due."
 msgstr "La révision annuelle IRL d'un bail est à faire."
 
-#: property/notifications.py:147
+#: property/notifications.py:138
 msgid "End of a lease"
 msgstr "Fin d'un bail"
 
-#: property/notifications.py:149
+#: property/notifications.py:140
 msgid ""
 "A lease reaches its end date, or the last day for the landlord to give "
 "notice before the end of its term."
@@ -4577,11 +4607,11 @@ msgstr ""
 "Un bail arrive à sa date de fin, ou à la date limite du congé du bailleur "
 "avant la fin du terme."
 
-#: property/notifications.py:160
+#: property/notifications.py:151
 msgid "DPE"
 msgstr "DPE"
 
-#: property/notifications.py:162
+#: property/notifications.py:153
 msgid ""
 "The energy diagnosis of a property expires, or its rating will forbid "
 "renting it."
@@ -4589,54 +4619,47 @@ msgstr ""
 "Le diagnostic énergétique d'un bien expire, ou sa classe va en interdire la "
 "location."
 
-#: property/notifications.py:172
+#: property/notifications.py:163
 msgid "End of a loan"
 msgstr "Fin d'un prêt"
 
-#: property/notifications.py:173
+#: property/notifications.py:164
 msgid "A property loan is about to be fully repaid."
 msgstr "Un prêt immobilier est sur le point d'être entièrement remboursé."
 
-#: property/notifications.py:182
+#: property/notifications.py:173
 msgid "SCPI dismemberment"
 msgstr "Démembrement de SCPI"
 
-#: property/notifications.py:183
+#: property/notifications.py:174
 msgid "The temporary dismemberment of SCPI shares ends."
 msgstr "Le démembrement temporaire de parts de SCPI prend fin."
 
-#: property/notifications.py:192
+#: property/notifications.py:183
 msgid "LMNP tax return"
 msgstr "Liasse LMNP"
 
-#: property/notifications.py:194
+#: property/notifications.py:185
 msgid ""
-"The LMNP tax return (2031 and 2033) is due, with the state of the checklist."
+"The LMNP tax return (2031 and 2033) is due, on the second working day after "
+"1 May plus 15 days online, with the state of the checklist."
 msgstr ""
-"La liasse LMNP (2031 et 2033) est à déposer, avec l'état de la checklist."
+"La liasse LMNP (2031 et 2033) est à déposer, le 2e jour ouvré suivant le 1er "
+"mai plus 15 jours en ligne, avec l'état de la checklist."
 
-#: property/notifications.py:200
-msgid "Deadline (MM-DD)"
-msgstr "Date limite (MM-JJ)"
-
-#: property/notifications.py:204
-msgid "Usually the second working day after 1 May, plus 15 days online."
-msgstr ""
-"En général le deuxième jour ouvré après le 1er mai, plus 15 jours en ligne."
-
-#: property/notifications.py:215
+#: property/notifications.py:196
 msgid "Local taxes"
 msgstr "Impôts locaux"
 
-#: property/notifications.py:217
+#: property/notifications.py:198
 msgid "Payment of the property tax and of the CFE of furnished rentals."
 msgstr "Paiement de la taxe foncière et de la CFE des locations meublées."
 
-#: property/notifications.py:223
+#: property/notifications.py:204
 msgid "Property tax deadline (MM-DD)"
 msgstr "Date limite de la taxe foncière (MM-JJ)"
 
-#: property/notifications.py:228
+#: property/notifications.py:209
 msgid "CFE deadline (MM-DD)"
 msgstr "Date limite de la CFE (MM-JJ)"
 
@@ -4779,20 +4802,20 @@ msgstr "Catégories de recettes (montant positif) :"
 msgid "Expense categories (negative amount):"
 msgstr "Catégories de dépenses (montant négatif) :"
 
-#: property/services/tax_lmnp.py:1354
+#: property/services/tax_lmnp.py:1469
 msgid "No active loan — not required."
 msgstr "Aucun prêt actif — non requis."
 
-#: property/services/tax_lmnp.py:1357 property/services/tax_lmnp.py:1373
+#: property/services/tax_lmnp.py:1472 property/services/tax_lmnp.py:1488
 #, python-format
 msgid "%(count)d entry(ies) found."
 msgstr "%(count)d écriture(s) trouvée(s)."
 
-#: property/services/tax_lmnp.py:1360
+#: property/services/tax_lmnp.py:1475
 msgid "Interest read from the amortization tables."
 msgstr "Intérêts lus dans les tableaux d'amortissement."
 
-#: property/services/tax_lmnp.py:1364
+#: property/services/tax_lmnp.py:1479
 msgid ""
 "Interest estimated from the loan parameters: import the bank's amortization "
 "table or record the yearly interest statement."
@@ -4800,87 +4823,87 @@ msgstr ""
 "Intérêts estimés à partir des paramètres du prêt : importez le tableau "
 "d'amortissement de la banque ou saisissez l'attestation annuelle d'intérêts."
 
-#: property/services/tax_lmnp.py:1370
+#: property/services/tax_lmnp.py:1485
 msgid "Loan detected but no financial charge entries found."
 msgstr "Prêt détecté mais aucune charge financière saisie."
 
-#: property/services/tax_lmnp.py:1376
+#: property/services/tax_lmnp.py:1491
 #, python-format
 msgid "No entry found — required for %(form)s."
 msgstr "Aucune écriture trouvée — requise pour %(form)s."
 
-#: property/services/tax_lmnp.py:1379
+#: property/services/tax_lmnp.py:1494
 #, python-format
 msgid "No entry found — recommended for %(form)s."
 msgstr "Aucune écriture trouvée — recommandée pour %(form)s."
 
-#: property/services/tax_lmnp.py:1452
+#: property/services/tax_lmnp.py:1581
 msgid "Revenue entries"
 msgstr "Saisie des revenus"
 
-#: property/services/tax_lmnp.py:1459
+#: property/services/tax_lmnp.py:1588
 msgid "Operating charge entries"
 msgstr "Saisie des charges d'exploitation"
 
-#: property/services/tax_lmnp.py:1466
+#: property/services/tax_lmnp.py:1595
 msgid "Property tax / CFE entries"
 msgstr "Saisie de la taxe foncière / CFE"
 
-#: property/services/tax_lmnp.py:1473
+#: property/services/tax_lmnp.py:1602
 msgid "Financial charge entries"
 msgstr "Saisie des charges financières"
 
-#: property/services/tax_lmnp.py:1481
+#: property/services/tax_lmnp.py:1610
 msgid "Amortization initialized"
 msgstr "Amortissement initialisé"
 
-#: property/services/tax_lmnp.py:1484
+#: property/services/tax_lmnp.py:1613
 msgid "Amortization setup found."
 msgstr "Paramétrage d'amortissement trouvé."
 
-#: property/services/tax_lmnp.py:1486
+#: property/services/tax_lmnp.py:1615
 msgid "No amortization setup — required for 2033-A and 2033-C."
 msgstr "Aucun paramétrage d'amortissement — requis pour 2033-A et 2033-C."
 
-#: property/services/tax_lmnp.py:1493
-#: templates/property/detail_panel_amortization.html:143
+#: property/services/tax_lmnp.py:1622
+#: templates/property/detail_panel_amortization.html:151
 msgid "Amortization components"
 msgstr "Lignes d'amortissement"
 
-#: property/services/tax_lmnp.py:1498
+#: property/services/tax_lmnp.py:1627
 #, python-format
 msgid "%(count)d component(s) found."
 msgstr "%(count)d composant(s) trouvé(s)."
 
-#: property/services/tax_lmnp.py:1501
+#: property/services/tax_lmnp.py:1630
 msgid "Setup exists but no components — check initialization."
 msgstr "Paramétrage existant sans composants — vérifiez l'initialisation."
 
-#: property/services/tax_lmnp.py:1503
+#: property/services/tax_lmnp.py:1632
 msgid "No components — initialize amortization first."
 msgstr "Aucun composant — initialisez l'amortissement d'abord."
 
-#: property/services/tax_lmnp.py:1511
+#: property/services/tax_lmnp.py:1640
 msgid "Acquisition value set"
 msgstr "Valeur d'acquisition renseignée"
 
-#: property/services/tax_lmnp.py:1514
+#: property/services/tax_lmnp.py:1643
 msgid "Buying value is set."
 msgstr "Valeur d'achat renseignée."
 
-#: property/services/tax_lmnp.py:1516
+#: property/services/tax_lmnp.py:1645
 msgid "No buying value — required for 2033-A (bilan actif)."
 msgstr "Aucune valeur d'achat — requise pour 2033-A (actif du bilan)."
 
-#: property/services/tax_lmnp.py:1523
+#: property/services/tax_lmnp.py:1652
 msgid "Land component (terrain)"
 msgstr "Composant terrain"
 
-#: property/services/tax_lmnp.py:1526
+#: property/services/tax_lmnp.py:1655
 msgid "Land asset found."
 msgstr "Composant terrain trouvé."
 
-#: property/services/tax_lmnp.py:1529
+#: property/services/tax_lmnp.py:1658
 msgid ""
 "No land (terrain) component — required for 2033-C. Add an amortization asset "
 "with category 'terrains'."
@@ -4888,45 +4911,128 @@ msgstr ""
 "Aucun composant terrain — requis pour la 2033-C. Ajoutez une immobilisation "
 "avec la catégorie 'terrains'."
 
-#: property/services/tax_lmnp.py:1566
+#: property/services/tax_lmnp.py:1667
+msgid "Furniture expensed"
+msgstr "Mobilier passé en charges"
+
+#: property/services/tax_lmnp.py:1671
+#, python-format
+msgid ""
+"%(count)d furniture entry above %(threshold)s € is expensed: an item above "
+"%(threshold)s € excl. VAT is an immobilisation, link it to one."
+msgid_plural ""
+"%(count)d furniture entries above %(threshold)s € are expensed: an item "
+"above %(threshold)s € excl. VAT is an immobilisation, link them to one."
+msgstr[0] ""
+"%(count)d écriture de mobilier de plus de %(threshold)s € est passée en "
+"charges : un élément de plus de %(threshold)s € HT est une immobilisation, "
+"rattachez-la à une immobilisation."
+msgstr[1] ""
+"%(count)d écritures de mobilier de plus de %(threshold)s € sont passées en "
+"charges : un élément de plus de %(threshold)s € HT est une immobilisation, "
+"rattachez-les à une immobilisation."
+
+#: property/services/tax_lmnp.py:1684
+#, python-format
+msgid "No furniture above %(threshold)s € expensed."
+msgstr "Aucun mobilier de plus de %(threshold)s € passé en charges."
+
+#: property/services/tax_lmnp.py:1720
 msgid "Déclaration de résultat BIC"
 msgstr "Déclaration de résultat BIC"
 
-#: property/services/tax_lmnp.py:1573
+#: property/services/tax_lmnp.py:1727
 msgid "Bilan simplifié"
 msgstr "Bilan simplifié"
 
-#: property/services/tax_lmnp.py:1580
+#: property/services/tax_lmnp.py:1734
 msgid "Compte de résultat"
 msgstr "Compte de résultat"
 
-#: property/services/tax_lmnp.py:1589
+#: property/services/tax_lmnp.py:1743
 msgid "Immobilisations & amortissements"
 msgstr "Immobilisations & amortissements"
 
-#: property/services/tax_lmnp.py:1598
+#: property/services/tax_lmnp.py:1757
 msgid "Déficits reportables"
 msgstr "Déficits reportables"
 
-#: property/services/tax_lmnp.py:1605
-msgid "Amortissements différés art. 39C"
-msgstr "Amortissements différés art. 39C"
+#: property/services/tax_lmnp.py:1763
+msgid "État de suivi"
+msgstr "État de suivi"
 
-#: property/services/tax_lmnp.py:1612
+#: property/services/tax_lmnp.py:1764
+msgid "Amortissements différés art. 39 C (BOI-FORM-000038)"
+msgstr "Amortissements différés art. 39 C (BOI-FORM-000038)"
+
+#: property/services/tax_lmnp.py:1771
 msgid "Déclaration complémentaire"
 msgstr "Déclaration complémentaire"
 
-#: property/services/tax_lmnp.py:1619
+#: property/services/tax_lmnp.py:1778
 msgid "Valeur ajoutée (CVAE)"
 msgstr "Valeur ajoutée (CVAE)"
 
-#: property/services/tax_lmnp.py:1626
+#: property/services/tax_lmnp.py:1785
 msgid "Composition du capital"
 msgstr "Composition du capital"
 
-#: property/services/tax_lmnp.py:1633
+#: property/services/tax_lmnp.py:1792
 msgid "Filiales et participations"
 msgstr "Filiales et participations"
+
+#: property/services/tax_lmnp.py:1836
+msgid ""
+"Entries count at their payment date. The réel regime taxes the income earned "
+"and the expenses incurred in the year: opt for the super-simplified "
+"accounting and record at the closing the rents due and the expenses owed for "
+"the year."
+msgstr ""
+"Les écritures comptent à leur date de paiement. Le régime réel impose les "
+"produits acquis et les charges engagées dans l'année : optez pour la "
+"comptabilité super-simplifiée et enregistrez à la clôture les loyers dus et "
+"les charges restant à payer de l'année."
+
+#: property/services/tax_lmnp.py:1854
+#, python-format
+msgid ""
+"Rents of %(rents)s € exceed %(threshold)s €: the activity is professional "
+"(LMP) if they also exceed the other earned income of the household. Glad "
+"only handles the LMNP status."
+msgstr ""
+"Les loyers de %(rents)s € dépassent %(threshold)s € : l'activité est "
+"professionnelle (LMP) s'ils dépassent aussi les autres revenus d'activité du "
+"foyer. Glad ne traite que le statut LMNP."
+
+#: property/services/tax_lmnp.py:1872
+msgid ""
+"The properties are not all held by one person: Glad computes one activity "
+"for the whole household, each owner declares their share of it."
+msgstr ""
+"Les biens ne sont pas tous détenus par une seule personne : Glad calcule une "
+"seule activité pour tout le foyer, chaque propriétaire en déclare sa part."
+
+#: property/services/tax_lmnp.py:1889
+#, python-format
+msgid ""
+"%(name)s was sold in %(year)d: tick box 5CF, fill the disposals of the 2033-"
+"C by hand, and declare the capital gain with the amortization deducted added "
+"back."
+msgstr ""
+"%(name)s a été vendu en %(year)d : cochez la case 5CF, remplissez à la main "
+"les cessions du 2033-C et déclarez la plus-value en réintégrant les "
+"amortissements déduits."
+
+#: property/services/tax_lmnp.py:1918
+#, python-format
+msgid ""
+"The acquisition fees are capitalised for %(capitalised)s but not for "
+"%(others)s, while one option covers the whole activity. Correcting a return "
+"already filed takes an amended return."
+msgstr ""
+"Les frais d'acquisition sont amortis pour %(capitalised)s mais pas pour "
+"%(others)s, alors qu'une seule option vaut pour toute l'activité. Corriger "
+"une déclaration déjà déposée demande une déclaration rectificative."
 
 #: property/views/check_views.py:58
 msgid "Invalid actual date."
@@ -5158,28 +5264,28 @@ msgstr "%(n)d entrée(s) générée(s)."
 msgid "%(n)d entries cleared."
 msgstr "%(n)d entrée(s) effacée(s)."
 
-#: property/views/fiscal_views.py:116
+#: property/views/fiscal_views.py:120
 msgid "Default amortization components initialized."
 msgstr "Composants d'amortissement par défaut initialisés."
 
-#: property/views/fiscal_views.py:144
+#: property/views/fiscal_views.py:148
 msgid "Immobilisation created successfully."
 msgstr "Immobilisation créée avec succès."
 
-#: property/views/fiscal_views.py:172
+#: property/views/fiscal_views.py:176
 msgid "Immobilisation updated successfully."
 msgstr "Immobilisation mise à jour avec succès."
 
-#: property/views/fiscal_views.py:196
+#: property/views/fiscal_views.py:200
 msgid "Immobilisation deleted."
 msgstr "Immobilisation supprimée."
 
-#: property/views/fiscal_views.py:283
+#: property/views/fiscal_views.py:284
 #, python-format
 msgid "No active LMNP réel property for fiscal year %(year)s."
 msgstr "Aucun bien actif au régime LMNP réel sur l'exercice %(year)s."
 
-#: property/views/fiscal_views.py:296
+#: property/views/fiscal_views.py:297
 #, python-format
 msgid ""
 "Fiscal year %(year)s frozen. The figures are kept even if the ledger changes."
@@ -5187,7 +5293,7 @@ msgstr ""
 "Exercice %(year)s figé. Les chiffres sont conservés même si les écritures "
 "changent."
 
-#: property/views/fiscal_views.py:338
+#: property/views/fiscal_views.py:339
 msgid "Frozen declaration deleted."
 msgstr "Liasse figée supprimée."
 
@@ -9253,7 +9359,7 @@ msgid "Remaining to pay"
 msgstr "Restant à payer"
 
 #: templates/property/all_loans.html:82
-#: templates/property/detail_panel_amortization.html:237
+#: templates/property/detail_panel_amortization.html:245
 #: templates/property/detail_panel_loans.html:10
 msgid "Amortization schedule"
 msgstr "Tableau d'amortissement"
@@ -9292,7 +9398,7 @@ msgid "Insurance paid"
 msgstr "Assurance payée"
 
 #: templates/property/all_loans.html:110
-#: templates/property/detail_panel_amortization.html:120
+#: templates/property/detail_panel_amortization.html:128
 #: templates/property/detail_panel_loans.html:38
 #: templates/property/detail_panel_loans.html:294
 #: templates/property/index.html:68
@@ -9793,90 +9899,102 @@ msgstr "Prix d'acquisition"
 msgid "Default value from property record:"
 msgstr "Valeurs par défaut depuis les infos de la propriété :"
 
-#: templates/property/detail_panel_amortization.html:65
+#: templates/property/detail_panel_amortization.html:66
 msgid ""
-"The property was bought before the year the LMNP activity started: "
-"acquisition fees cannot be depreciated and are set to 0 by default."
+"The other LMNP properties capitalise their acquisition fees: the option "
+"covers the whole activity."
 msgstr ""
-"Le bien a été acheté avant l'année de début de l'activité LMNP : les frais "
-"d'acquisition ne peuvent pas être amortis et sont mis à 0 par défaut."
+"Les autres biens LMNP amortissent leurs frais d'acquisition : l'option vaut "
+"pour toute l'activité."
 
-#: templates/property/detail_panel_amortization.html:79
+#: templates/property/detail_panel_amortization.html:68
+msgid ""
+"The other LMNP properties deduct their acquisition fees in their first year: "
+"the option covers the whole activity."
+msgstr ""
+"Les autres biens LMNP déduisent leurs frais d'acquisition la première "
+"année : l'option vaut pour toute l'activité."
+
+#: templates/property/detail_panel_amortization.html:80
+msgid "LMNP rules and sources"
+msgstr "Règles LMNP et sources"
+
+#: templates/property/detail_panel_amortization.html:87
 msgid "Initialize default amortization"
 msgstr "Initialiser l'amortissement par défaut"
 
-#: templates/property/detail_panel_amortization.html:94
+#: templates/property/detail_panel_amortization.html:102
 msgid "Depreciable base"
 msgstr "Base amortissable"
 
-#: templates/property/detail_panel_amortization.html:104
+#: templates/property/detail_panel_amortization.html:112
 msgid "Amortized to date"
 msgstr "Amorti à date"
 
-#: templates/property/detail_panel_amortization.html:130
+#: templates/property/detail_panel_amortization.html:138
 msgid "Standard components"
 msgstr "Composants standard"
 
-#: templates/property/detail_panel_amortization.html:154
+#: templates/property/detail_panel_amortization.html:162
 #: templates/property/detail_panel_loans.html:36
 #: templates/rental/lease_detail.html:47
 msgid "Duration"
 msgstr "Durée"
 
-#: templates/property/detail_panel_amortization.html:164
+#: templates/property/detail_panel_amortization.html:172
 msgid "initial"
 msgstr "initial"
 
-#: templates/property/detail_panel_amortization.html:167
+#: templates/property/detail_panel_amortization.html:175
 msgid "complete"
 msgstr "terminé"
 
-#: templates/property/detail_panel_amortization.html:170
+#: templates/property/detail_panel_amortization.html:178
 msgid "capitalized"
 msgstr "capitalisé"
 
-#: templates/property/detail_panel_amortization.html:177
+#: templates/property/detail_panel_amortization.html:185
 #, python-format
 msgid "%(n)s yr"
 msgid_plural "%(n)s yrs"
 msgstr[0] "%(n)s an"
 msgstr[1] "%(n)s ans"
 
-#: templates/property/detail_panel_amortization.html:184
+#: templates/property/detail_panel_amortization.html:192
 msgid "Non-depreciable"
 msgstr "Non amortissable"
 
-#: templates/property/detail_panel_amortization.html:195
+#: templates/property/detail_panel_amortization.html:203
 msgid "Delete this immobilisation?"
 msgstr "Supprimer cette immobilisation ?"
 
-#: templates/property/detail_panel_amortization.html:206
+#: templates/property/detail_panel_amortization.html:214
 msgid "No components found."
 msgstr "Aucune ligne trouvée."
 
-#: templates/property/detail_panel_amortization.html:216
+#: templates/property/detail_panel_amortization.html:224
 #: templates/property/edit_amortization.html:5
 #: templates/property/edit_amortization.html:22
 msgid "Add immobilisation"
 msgstr "Ajouter une immobilisation"
 
-#: templates/property/detail_panel_amortization.html:225
+#: templates/property/detail_panel_amortization.html:233
 msgid "Annual dotation chart"
 msgstr "Graphique d'amortissement annuel"
 
-#: templates/property/detail_panel_amortization.html:246
+#: templates/property/detail_panel_amortization.html:254
 msgid "Amortization"
 msgstr "Amortissement"
 
-#: templates/property/detail_panel_amortization.html:247
+#: templates/property/detail_panel_amortization.html:255
 msgid "Cumulative"
 msgstr "Cumulé"
 
-#: templates/property/detail_panel_amortization.html:248
+#: templates/property/detail_panel_amortization.html:256
 msgid "Progress"
 msgstr "Progression"
 
-#: templates/property/detail_panel_amortization.html:296
+#: templates/property/detail_panel_amortization.html:304
 msgid "No data"
 msgstr "Pas de données"
 
@@ -10806,10 +10924,6 @@ msgstr ""
 #: templates/property/resale_simulation.html:67
 msgid "Net sale price"
 msgstr "Prix de vente net"
-
-#: templates/property/resale_simulation.html:70
-msgid "Acquisition fees"
-msgstr "Frais d'acquisition"
 
 #: templates/property/resale_simulation.html:71
 #, python-format
