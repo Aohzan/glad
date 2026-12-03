@@ -62,11 +62,15 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from property.models.ledger import ManagementCategory
 from property.services.lmnp_rules import (
     CAP_39C_EXCLUDED_CATEGORIES,
     DEFICIT_CARRYFORWARD_YEARS,
+    LMP_REVENUE_THRESHOLD,
+    SMALL_EQUIPMENT_THRESHOLD,
+    filing_deadline,
 )
 from property.utils import LoanCosts
 
@@ -1441,7 +1445,12 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
       - "total_issues": total count of warning + missing checks across all properties
       - "overall_status": "ok" | "warning" | "incomplete"
     """
-    from property.models import AmortizationAsset, AmortizationSetup, PropertyLoan
+    from property.models import (
+        AmortizationAsset,
+        AmortizationSetup,
+        PropertyLedgerEntry,
+        PropertyLoan,
+    )
 
     def _check(
         check_id: str,
@@ -1546,6 +1555,20 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             cerfa_category=AmortizationAsset.CerfaCategory.TERRAINS,
         ).exists()
 
+        # --- Furniture expensed above the small equipment tolerance ---
+        large_furniture = (
+            PropertyLedgerEntry.objects.filter(
+                property=prop,
+                management_category=ManagementCategory.FURNITURES,
+                recurrence_type=PropertyLedgerEntry.RecurrenceType.NONE,
+                entry_date__gte=year_start,
+                entry_date__lte=year_end,
+                amount__gt=SMALL_EQUIPMENT_THRESHOLD,
+            )
+            .exclude(capitalized_as__isnull=False)
+            .count()
+        )
+
         # --- Acquisition value ---
         has_buying_value = (
             prop.buying_value is not None and prop.buying_value.amount > Decimal(0)
@@ -1638,6 +1661,31 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
                 "count": 1 if has_terrain_asset else 0,
                 "form_ref": "2033-C",
             },
+            {
+                "id": "small_equipment",
+                "label": _("Furniture expensed"),
+                "status": "warning" if large_furniture else "ok",
+                "detail": (
+                    ngettext(
+                        "%(count)d furniture entry above %(threshold)s € is "
+                        "expensed: an item above %(threshold)s € excl. VAT is "
+                        "an immobilisation, link it to one.",
+                        "%(count)d furniture entries above %(threshold)s € are "
+                        "expensed: an item above %(threshold)s € excl. VAT is "
+                        "an immobilisation, link them to one.",
+                        large_furniture,
+                    )
+                    % {
+                        "count": large_furniture,
+                        "threshold": SMALL_EQUIPMENT_THRESHOLD,
+                    }
+                    if large_furniture
+                    else _("No furniture above %(threshold)s € expensed.")
+                    % {"threshold": SMALL_EQUIPMENT_THRESHOLD}
+                ),
+                "count": large_furniture,
+                "form_ref": "2033-C",
+            },
         ]
 
         issue_count = sum(1 for c in checks if c["status"] in ("warning", "missing"))
@@ -1693,7 +1741,12 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             "name": "2033-C",
             "label": _("Immobilisations & amortissements"),
             "status": _form_status(
-                ["amortization_setup", "amortization_components", "terrain_asset"]
+                [
+                    "amortization_setup",
+                    "amortization_components",
+                    "terrain_asset",
+                    "small_equipment",
+                ]
             ),
             "required": True,
         },
@@ -1701,13 +1754,13 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             "id": "2033d",
             "name": "2033-D",
             "label": _("Déficits reportables"),
-            "status": "auto",
-            "required": True,
+            "status": "na",
+            "required": False,
         },
         {
             "id": "suiv39c",
-            "name": "SUIV39C",
-            "label": _("Amortissements différés art. 39C"),
+            "name": _("État de suivi"),
+            "label": _("Amortissements différés art. 39 C (BOI-FORM-000038)"),
             "status": _form_status(["amortization_setup"]),
             "required": True,
         },
@@ -1764,6 +1817,110 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
     return {
         "properties": prop_results,
         "forms": forms,
+        "notices": get_lmnp_notices(properties, year),
+        "filing_deadline": filing_deadline(year),
         "total_issues": total_issues,
         "overall_status": overall_status,
+    }
+
+
+def get_lmnp_notices(properties: list, year: int) -> list[dict]:
+    """Points of the return of *year* that Glad does not handle, each with
+    its source: what the user has to check or declare by hand."""
+    notices = [
+        {
+            "id": "payment_basis",
+            "level": "info",
+            "message": _(
+                "Entries count at their payment date. The réel regime taxes "
+                "the income earned and the expenses incurred in the year: "
+                "opt for the super-simplified accounting and record at the "
+                "closing the rents due and the expenses owed for the year."
+            ),
+            "source": "art. 38-2 bis et 302 septies A ter A CGI",
+        }
+    ]
+    rents = sum(
+        (get_property_year_lines(prop.pk, year)["recettes"] for prop in properties),
+        ZERO,
+    )
+    if rents > LMP_REVENUE_THRESHOLD:
+        notices.append(
+            {
+                "id": "lmp",
+                "level": "warning",
+                "message": _(
+                    "Rents of %(rents)s € exceed %(threshold)s €: the activity "
+                    "is professional (LMP) if they also exceed the other earned "
+                    "income of the household. Glad only handles the LMNP status."
+                )
+                % {"rents": rents, "threshold": LMP_REVENUE_THRESHOLD},
+                "source": "art. 155 IV CGI",
+            }
+        )
+    owners = {
+        frozenset(prop.ownerships.values_list("user_id", "share", "right"))
+        for prop in properties
+    }
+    if len(owners) > 1 or any(len(owned) > 1 for owned in owners):
+        notices.append(
+            {
+                "id": "owners",
+                "level": "warning",
+                "message": _(
+                    "The properties are not all held by one person: Glad "
+                    "computes one activity for the whole household, each owner "
+                    "declares their share of it."
+                ),
+                "source": "",
+            }
+        )
+    fee_option = _fee_option_notice(properties)
+    if fee_option is not None:
+        notices.append(fee_option)
+    for prop in properties:
+        if prop.selling_date is not None and prop.selling_date.year == year:
+            notices.append(
+                {
+                    "id": f"sold:{prop.pk}",
+                    "level": "warning",
+                    "message": _(
+                        "%(name)s was sold in %(year)d: tick box 5CF, fill the "
+                        "disposals of the 2033-C by hand, and declare the "
+                        "capital gain with the amortization deducted added back."
+                    )
+                    % {"name": prop.name, "year": year},
+                    "source": "2042-C PRO ; art. 150 VB III CGI",
+                }
+            )
+    return notices
+
+
+def _fee_option_notice(properties: list) -> dict | None:
+    """A warning when the properties with acquisition fees do not all
+    capitalise them, or all leave them out: the option covers the whole
+    activity (BOI-BIC-CHG-20-20-10 § 170)."""
+    from property.models import AmortizationSetup
+
+    names: dict[bool, list[str]] = {True: [], False: []}
+    for setup in AmortizationSetup.objects.filter(
+        property__in=properties
+    ).select_related("property"):
+        if setup.property.acquisition_fees:
+            names[setup.capitalizes_fees].append(setup.property.name)
+    if not (names[True] and names[False]):
+        return None
+    return {
+        "id": "fee_option",
+        "level": "warning",
+        "message": _(
+            "The acquisition fees are capitalised for %(capitalised)s but not "
+            "for %(others)s, while one option covers the whole activity. "
+            "Correcting a return already filed takes an amended return."
+        )
+        % {
+            "capitalised": ", ".join(sorted(names[True])),
+            "others": ", ".join(sorted(names[False])),
+        },
+        "sources": [("boi_chg_20_20_10", "§ 170")],
     }

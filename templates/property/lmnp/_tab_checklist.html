@@ -2,7 +2,20 @@
 {# Checklist — Vérification des données                                  #}
 {# ══════════════════════════════════════════════════════════════════════ #}
 <div class="tab-pane fade show active" id="tab-checklist">
-  <h5 class="mb-3">Liste de vérification des données</h5>
+  <h5 class="mb-1">Liste de vérification des données</h5>
+  <p class="text-body-secondary small mb-3">
+    {% icon "calendar" "me-1" %}Date limite de dépôt en ligne : <strong>{{ checklist.filing_deadline|date:"DATE_FORMAT" }}</strong>
+    (2<sup>e</sup> jour ouvré suivant le 1<sup>er</sup> mai, plus 15 jours pour la télédéclaration).
+  </p>
+
+  {# ── Points Glad does not handle ────────────────────────────────────── #}
+  {% for notice in checklist.notices %}
+  <div class="alert {% if notice.level == "warning" %}alert-warning{% else %}alert-info{% endif %} py-2 small mb-2">
+    {% if notice.level == "warning" %}{% icon "triangle-alert" "me-1" %}{% else %}{% icon "info" "me-1" %}{% endif %}
+    {{ notice.message }}
+    {% if notice.source %}<span class="text-body-secondary">({{ notice.source }})</span>{% endif %}
+  </div>
+  {% endfor %}
 
   {# ── Form readiness badges ──────────────────────────────────────────── #}
   <div class="d-flex flex-wrap gap-2 mb-4">

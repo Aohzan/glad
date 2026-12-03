@@ -1323,6 +1323,19 @@ class TestAcquisitionFeesRule:
             == before
         )
 
+    def test_the_checklist_flags_disagreeing_options(self):
+        from property.services.tax_lmnp import get_lmnp_notices
+
+        capitalised = _with_fees("Capitalised")
+        AmortizationSetup.initialize(capitalised, extra_amount=Decimal(10000))
+        expensed = _with_fees("Expensed")
+        AmortizationSetup.initialize(expensed)
+        notices = {n["id"]: n for n in get_lmnp_notices([capitalised, expensed], 2025)}
+        assert "Capitalised" in str(notices["fee_option"]["message"])
+        assert "fee_option" not in {
+            n["id"] for n in get_lmnp_notices([capitalised], 2025)
+        }
+
     def test_expensed_fees_are_deducted_in_the_first_year(self):
         from property.services.tax_lmnp import get_category_totals_for_year
 
