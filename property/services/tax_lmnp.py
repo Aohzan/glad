@@ -510,6 +510,42 @@ def _resolve_properties(properties: Sequence | int) -> list:
     return [found[i] for i in ids if i in found]
 
 
+def in_activity(prop, year: int) -> bool:
+    """Whether *prop* belongs to the LMNP activity in *year*: its activity has
+    started and it was not sold before that year. A property sold during the
+    year is declared for it (2042-C PRO 5CF, 2033-C cadre III); an inactive
+    property without a selling date has left the activity."""
+    if prop.amortization_start_date.year > year:
+        return False
+    if prop.selling_date is not None:
+        return prop.selling_date.year >= year
+    return prop.is_active
+
+
+def lmnp_properties(year: int) -> list:
+    """The LMNP réel properties declared for *year* (see ``in_activity``)."""
+    from property.models import Property
+
+    return [
+        prop
+        for prop in Property.objects.filter(tax_regime=Property.TaxRegime.LMNP_REEL)
+        if in_activity(prop, year)
+    ]
+
+
+def _with_sold_properties(properties: list, year: int) -> list:
+    """*properties* plus the LMNP réel properties sold before *year*: they
+    belonged to the activity of the previous years, whose deferred
+    amortization and deficits carry over to *year*."""
+    from property.models import Property
+
+    known = {p.pk for p in properties}
+    sold = Property.objects.filter(
+        tax_regime=Property.TaxRegime.LMNP_REEL, selling_date__year__lt=year
+    ).exclude(pk__in=known)
+    return list(properties) + [p for p in sold if p.amortization_start_date.year < year]
+
+
 def get_activity_start_date(properties: Sequence) -> datetime.date | None:
     """Return the first day of the LMNP activity across ``properties``."""
     starts = [p.amortization_start_date for p in properties if p.buying_date]
@@ -647,7 +683,11 @@ def compute_activity(properties: Sequence | int, year: int) -> list[LmnpYearResu
     inputs = [
         build_year_inputs(
             y,
-            (get_property_year_lines(p.pk, y, assets_by_property[p.pk]) for p in props),
+            (
+                get_property_year_lines(p.pk, y, assets_by_property[p.pk])
+                for p in props
+                if in_activity(p, y)
+            ),
             activity_start,
         )
         for y in range(first_year, year + 1)
@@ -1103,8 +1143,9 @@ def get_accounting_data(properties: list, year: int) -> dict:
     """
     from property.models import AmortizationAsset
 
-    years = compute_activity(properties, year)
-    current = compute_activity_year(properties, year) if not years else years[-1]
+    history = _with_sold_properties(_resolve_properties(properties), year)
+    years = compute_activity(history, year)
+    current = compute_activity_year(history, year) if not years else years[-1]
 
     assets_by_property: dict[int, list] = {p.pk: [] for p in properties}
     for asset in AmortizationAsset.objects.filter(property_id__in=assets_by_property):

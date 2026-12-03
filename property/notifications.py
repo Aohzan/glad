@@ -18,7 +18,7 @@ from notifications.checks import (
 from notifications.registry import Event, NotificationType, Param, register
 from property.models import LmnpDeclarationSnapshot, Property
 from property.services.checks import pending_occurrences
-from property.services.tax_lmnp import get_lmnp_checklist
+from property.services.tax_lmnp import get_lmnp_checklist, lmnp_properties
 
 
 def _pending_checks(params: dict[str, Any], today: datetime.date) -> Iterator[Event]:
@@ -44,22 +44,12 @@ def _pending_checks(params: dict[str, Any], today: datetime.date) -> Iterator[Ev
     )
 
 
-def _lmnp_properties(year: int) -> list[Property]:
-    return [
-        prop
-        for prop in Property.objects.filter(
-            tax_regime=Property.TaxRegime.LMNP_REEL, is_active=True
-        )
-        if prop.amortization_start_date.year <= year
-    ]
-
-
 def _lmnp_return(params: dict[str, Any], today: datetime.date) -> Iterator[Event]:
     deadline = month_day(params["deadline"], today.year)
     if not 0 <= (deadline - today).days <= params["days_before"]:
         return
     fiscal_year = today.year - 1
-    properties = _lmnp_properties(fiscal_year)
+    properties = lmnp_properties(fiscal_year)
     if not properties:
         return
     lines = [when(deadline, today)]
