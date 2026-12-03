@@ -60,12 +60,13 @@ def filing_deadline(fiscal_year: int) -> datetime.date:
 
 # ── Régime réel ───────────────────────────────────────────────────────────────
 
-# BIC non professionnel deficits can only be offset against BIC non professionnel
-# profits of the following ten years (art. 156 I 1° ter CGI).
+# LMNP deficits can only be offset against LMNP income of the following ten
+# years (art. 156 I 1° ter CGI, BOI-BIC-CHAMP-40-20 § 240-250).
 DEFICIT_CARRYFORWARD_YEARS = 10
 
 # Amortization deferred under art. 39 C II CGI (amortissements réputés différés)
-# is carried forward without time limit (BOI-BIC-AMT-20-40-10-30).
+# is carried forward without time limit (art. 39 C II 3 CGI,
+# BOI-BIC-AMT-20-40-10-40 § 50).
 ARD_CARRYFORWARD_YEARS: int | None = None
 
 # Social levies on rental income: CSG 10.6 % + CRDS 0.5 % + prélèvement de
@@ -74,7 +75,7 @@ SOCIAL_LEVIES_RATE = Decimal("0.186")
 
 # Since finance act 2025 (art. 84), amortization deducted under the régime réel is
 # added back to the taxable capital gain on sales made from 15 February 2025
-# (art. 150 VB II 8° CGI). Informational only: Glad does not compute capital gains.
+# (art. 150 VB III CGI, see property.services.capital_gain).
 AMORTIZATION_RECAPTURE_ON_SALE_SINCE = "2025-02-15"
 
 # ── Micro-BIC (informational: Glad only computes the régime réel) ─────────────
@@ -101,9 +102,10 @@ MICRO_BIC_MIN_ABATEMENT = Decimal(305)
 # ── Amortization by components ───────────────────────────────────────────────
 #
 # Default breakdown of a dwelling into components, with the share of the total
-# value and the useful life in years. Land is never depreciated. The shares and
-# durations follow the administrative guidance on components (BOI 4 A-13-05 of
-# 30 December 2005) and match the reference workbook used to validate Glad.
+# value and the useful life in years. Land is never depreciated. No text sets
+# these values: they are a common practice, the one of the reference workbook
+# used to validate Glad, within the useful lives of BOI-BIC-AMT-10-40-10 § 80,
+# 130 and 240 (the land share comes from the user, BOI-BIC-CHAMP-40-20 § 58).
 # The land share is replaced by AmortizationSetup.land_percentage; the other
 # shares are rescaled proportionally to the remaining depreciable share.
 DEFAULT_COMPONENTS: tuple[dict, ...] = (

@@ -26,7 +26,7 @@ Reference fixture (year 2025):
   Réintégration 318 = dotation non déduite = 5 931,33 €
   Résultat comptable 310 = −4 598,21 − 5 931,33 = −10 529,54 €
   Résultat fiscal 352 = 310 + 318 = −4 598,21 €  (deficit carried forward 10 years)
-  Amortissements différés fin 2025 (SUIV39C): 5 931,33 €
+  Amortissements différés fin 2025 (état de suivi): 5 931,33 €
   2042-C PRO: 5NA = 0 ; 5NY = 4 598,21 € ; 5GJ en 2026 = 4 598,21 €
   Immobilisations brutes (2033-A): 196 000 € ; emprunts fin 2025: 191 000 €
 """

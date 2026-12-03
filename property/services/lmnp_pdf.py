@@ -308,7 +308,7 @@ def _page_suiv39c(pdf: LmnpPdf) -> None:
         "État libre joint à la déclaration de résultat (BOI-BIC-AMT-20-40-10-40 § 1, "
         "modèle BOI-FORM-000038). L'amortissement n'est déductible qu'à hauteur des "
         "loyers diminués des autres charges afférentes aux biens ; la fraction non "
-        "déduite est reportée sans limite de durée (art. 39 C II CGI). Un déficit LMNP "
+        "déduite est reportée sans limite de durée (art. 39 C II 3 CGI). Un déficit LMNP "
         "est imputable sur les revenus LMNP des dix années suivantes (art. 156 I 1° ter "
         "CGI)."
     )

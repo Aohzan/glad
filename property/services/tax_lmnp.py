@@ -4,7 +4,8 @@ LMNP réel tax engine.
 The engine turns the ledger entries and the amortization assets of the LMNP
 properties into the figures of the French tax forms (liasse fiscale):
 2033-A (bilan), 2033-B (compte de résultat), 2033-C (immobilisations),
-2031/2031-bis, SUIV39C and 2042-C PRO.
+2031/2031-bis, the état de suivi of the deferred amortization (BOI-FORM-000038)
+and 2042-C PRO.
 
 Reading guide
 =============
@@ -211,7 +212,7 @@ class LmnpYearResult:
     #: 350 = min(stock début, plafond − déduit): the deferred amortization is
     #: deducted within the room the cap leaves (art. 39 C II 3).
     deferred_depreciation_used_350: Decimal
-    #: Stock at the end of the year = début + 318 − 350 (SUIV39C).
+    #: Stock at the end of the year = début + 318 − 350 (état de suivi).
     deferred_depreciation_end: Decimal
 
     # ── 2033-B, B: résultat fiscal ───────────────────────────────────────────
@@ -310,7 +311,7 @@ def compute_year(
 
     # Art. 39 C II 3: the deferred amortization of previous years is deducted
     # (line 350) within the room the cap leaves once this year's dotation is
-    # deducted (BOI-BIC-AMT-20-40-10-30 § 10).
+    # deducted (BOI-BIC-AMT-20-40-10-40 § 50).
     result_before_deferred = accounting_result_310 + depreciation_reintegrated_318
     deferred_depreciation_used_350 = min(
         carry.deferred_depreciation, depreciation_cap_39c - depreciation_deducted
@@ -1322,7 +1323,7 @@ def get_accounting_data(properties: list, year: int) -> dict:
         "deficit": current.case_5ny,
     }
 
-    # ── SUIV39C ───────────────────────────────────────────────────────────────
+    # ── État de suivi des amortissements différés (BOI-FORM-000038) ──────────
     form_suiv39c = {
         "rows": [
             {
@@ -1431,7 +1432,7 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
     Return a data completeness checklist for LMNP réel properties.
 
     For each property, runs a series of checks on required data for the
-    LMNP fiscal declaration (liasse fiscale 2031 + 2033-A/B/C/D + SUIV39C).
+    LMNP fiscal declaration (liasse fiscale 2031 + 2033-A/B/C/D + état de suivi).
 
     Each check has a status:
       - "ok"      : data is present and complete
