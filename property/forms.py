@@ -616,11 +616,11 @@ class AmortizationInitForm(forms.Form):
     extra_amount = forms.DecimalField(
         label=_("Acquisition fees to include"),
         help_text=_(
-            "Acquisition fees (notary, agency) added to the purchase price and "
-            "depreciated with it. This irrevocable option is only allowed when the "
-            "property was bought in the year the LMNP activity started; otherwise "
-            "the fees are lost. Set to 0 to exclude. Loan fees are not acquisition "
-            "fees: record them as a deductible expense."
+            "Acquisition fees (notary, agency, other) added to the purchase price "
+            "and depreciated with it. Set to 0 to deduct them as an expense of the "
+            "first year instead. The choice is irrevocable and covers every "
+            "property of the LMNP activity. Loan fees are not acquisition fees: "
+            "record them as a deductible expense."
         ),
         min_value=Decimal(0),
         decimal_places=2,
@@ -673,16 +673,29 @@ class AmortizationInitForm(forms.Form):
     def clean_extra_amount(self) -> Decimal:
         value = self.cleaned_data.get("extra_amount")
         if value is None:
-            return Decimal(0)
-        if (
-            value
-            and self.property_obj is not None
-            and not self.property_obj.acquisition_fees_capitalizable
-        ):
+            value = Decimal(0)
+        if self.property_obj is None or not self.property_obj.acquisition_fees:
+            return value
+        setup = AmortizationSetup.objects.filter(property=self.property_obj).first()
+        if setup is not None and setup.capitalizes_fees == (value > 0):
+            # The option was taken when the property was set up: changing the
+            # land share or the service date does not choose it again.
+            return value
+        option = AmortizationSetup.activity_capitalizes_fees(exclude=self.property_obj)
+        if option is True and not value:
             raise forms.ValidationError(
                 _(
-                    "The property was bought before the year the LMNP activity "
-                    "started: its acquisition fees cannot be depreciated."
+                    "The other LMNP properties capitalise their acquisition fees, "
+                    "and the option covers the whole activity: include the fees "
+                    "of this property too."
+                )
+            )
+        if option is False and value:
+            raise forms.ValidationError(
+                _(
+                    "The other LMNP properties deduct their acquisition fees as "
+                    "expenses, and the option covers the whole activity: set them "
+                    "to 0 here, they are deducted in the first year."
                 )
             )
         return value

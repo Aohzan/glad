@@ -176,6 +176,13 @@ class ManagementCategory(str, enum.Enum):
         "242",
         "Charges diverses déductibles",
     )
+    ACQUISITION_FEES = (  # ty: ignore[invalid-assignment]
+        "acquisition_fees",
+        _("Acquisition fees"),
+        "charges",
+        "242",
+        "Frais d'acquisition (notaire, agence)",
+    )
     LOAN_INTEREST = (  # ty: ignore[invalid-assignment]
         "loan_interest",
         _("Loan interest"),

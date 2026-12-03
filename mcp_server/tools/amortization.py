@@ -137,26 +137,38 @@ def initialize_amortization(
     extra_amount: Decimal | None = None,
     land_percentage: Decimal | None = None,
     service_date: datetime.date | Literal[""] | None = None,
+    keep_components: bool = False,
     confirm: bool = False,
 ) -> dict:
     """Create the standard LMNP components of a property (land, structure,
     waterproofing, roof, fittings, electrical installations), valued at its
     purchase price plus *extra_amount*, as the amortization panel does.
     *extra_amount* holds the acquisition fees to capitalise (notary, agency,
-    other fees; not the loan fees, which are expenses): this irrevocable
-    option is only allowed when the property was bought in the year the LMNP
-    activity started. *land_percentage* is the non-depreciable land share
-    (15 by default). The components start at the later of the purchase, the
+    other fees; not the loan fees, which are expenses); 0 deducts them as an
+    expense of the first year instead. This irrevocable option covers every
+    property of the LMNP activity: by default it follows the other
+    properties, or capitalises the fees of the property when none has chosen
+    yet. *land_percentage* is the non-depreciable land share (15 by default):
+    no text sets it, ask the user to confirm it. The components start at the later of the purchase, the
     start of the LMNP activity and *service_date*, the date the property was
     first available for rent ("" clears it). The arguments left out keep the
     values of the current setup. A property already set up has its setup
     and standard components replaced, with their links to ledger entries:
     without *confirm*, they are only described with the new values; show
-    them to the user and call again with confirm=true once they agree."""
+    them to the user and call again with confirm=true once they agree.
+    *keep_components* only records the setup and leaves every component as
+    it is: for components entered by hand, whose setup must still tell the
+    fee option and the land share they hold."""
     prop = _lmnp_property(property_id)
     setup = AmortizationSetup.objects.filter(property=prop).first()
+    if extra_amount is None:
+        if setup is not None:
+            extra_amount = setup.extra_amount
+        elif AmortizationSetup.activity_capitalizes_fees(exclude=prop) is False:
+            extra_amount = Decimal(0)
+        else:
+            extra_amount = prop.acquisition_fees
     if setup is not None:
-        extra_amount = setup.extra_amount if extra_amount is None else extra_amount
         if land_percentage is None:
             land_percentage = setup.land_percentage
         if service_date is None:
@@ -181,8 +193,13 @@ def initialize_amortization(
             "initialized": False,
             "current_setup": None if setup is None else _setup(setup, existing),
             "new_setup": to_json(form.cleaned_data),
-            "components_to_replace": [_asset(asset) for asset in existing],
+            "components_to_replace": []
+            if keep_components
+            else [_asset(asset) for asset in existing],
         }
+    if keep_components:
+        setup = AmortizationSetup.record(prop, **form.cleaned_data)
+        return {"initialized": False, "setup": _setup(setup, existing)}
     created = AmortizationSetup.initialize(prop, **form.cleaned_data)
     return {"initialized": True, "assets": [_asset(asset) for asset in created]}
 

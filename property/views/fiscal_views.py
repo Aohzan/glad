@@ -71,10 +71,12 @@ def get_amortization_context(property_obj: Property) -> dict:
                 acquisition_fees_breakdown[str(label)] = amount
                 acquisition_fees_total += amount
 
-    fees_capitalizable = property_obj.acquisition_fees_capitalizable
+    fees_option = AmortizationSetup.activity_capitalizes_fees(exclude=property_obj)
     amortization_init_form = AmortizationInitForm(
         initial={
-            "extra_amount": acquisition_fees_total if fees_capitalizable else Decimal(0)
+            "extra_amount": Decimal(0)
+            if fees_option is False
+            else acquisition_fees_total
         }
     )
 
@@ -94,7 +96,7 @@ def get_amortization_context(property_obj: Property) -> dict:
         "amortization_init_form": amortization_init_form,
         "acquisition_fees_breakdown": acquisition_fees_breakdown,
         "acquisition_fees_total": acquisition_fees_total,
-        "acquisition_fees_capitalizable": fees_capitalizable,
+        "acquisition_fees_option": fees_option,
     }
 
 

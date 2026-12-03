@@ -453,6 +453,7 @@ def get_category_totals_for_year(property_id: int, year: int) -> dict[str, Decim
 
     # ── Fallback: the loan schedules for the loan interest and insurance ──
     _add_loan_schedule_costs(by_category, property_id, year)
+    _add_expensed_acquisition_fees(by_category, property_id, year)
 
     return by_category
 
@@ -514,6 +515,37 @@ def _add_loan_schedule_costs(
         by_category[interest_key] = costs.interest
     if needs_insurance and costs.insurance > ZERO:
         by_category[insurance_key] = costs.insurance
+
+
+def _add_expensed_acquisition_fees(
+    by_category: dict[str, Decimal], property_id: int, year: int
+) -> None:
+    """Expense the acquisition fees of a property in its first LMNP year when
+    its amortization setup does not capitalise them (BOI-BIC-CHG-20-20-10
+    § 140-170: they are then deductible at once). The ledger comes first: an
+    acquisition fee entry of the year replaces them. A frozen (filed) year
+    keeps what it declared.
+    """
+    from property.models import AmortizationSetup
+
+    key = str(ManagementCategory.ACQUISITION_FEES)
+    if by_category.get(key):
+        return
+    setup = (
+        AmortizationSetup.objects.filter(property_id=property_id)
+        .select_related("property")
+        .first()
+    )
+    if setup is None or setup.capitalizes_fees:
+        return
+    prop = setup.property
+    fees = prop.acquisition_fees
+    if (
+        fees > ZERO
+        and prop.amortization_start_date.year == year
+        and not is_frozen_year(property_id, year)
+    ):
+        by_category[key] = fees
 
 
 def _resolve_properties(properties: Sequence | int) -> list:

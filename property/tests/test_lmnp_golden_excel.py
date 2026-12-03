@@ -30,6 +30,10 @@ Workbook outputs (Calcul_Liasse, column E = 2025, F = 2026):
 
 The workbook counts the first-year prorata on a 30/360 basis (DAYS360): the
 assets here keep it with ``prorata_360``, Glad counts real days otherwise.
+It also drops the acquisition fees of Orléans (6 497 € notary, 10 400 €
+agency), bought the year before the activity started. The fee option covers
+the whole activity (BOI-BIC-CHG-20-20-10 § 170): Glad would capitalise them
+like those of Angers, or deduct them in 2025, so they are left out here.
 """
 
 import datetime
@@ -383,8 +387,6 @@ def workbook(db):
         buying_value=Money(110_000, "EUR"),
         buying_date=datetime.date(2024, 11, 6),
         lmnp_start_date=datetime.date(2025, 1, 1),
-        notary_fees=Money(6_497, "EUR"),
-        agency_fees=Money(10_400, "EUR"),
         credit_fees=Money(2_633, "EUR"),
         tax_regime=Property.TaxRegime.LMNP_REEL,
     )
@@ -396,7 +398,7 @@ def workbook(db):
         lmnp_start_date=datetime.date(2025, 10, 16),
         tax_regime=Property.TaxRegime.LMNP_REEL,
     )
-    # Orléans: fees are not capitalised (bought before the activity started)
+    # Orléans: the workbook drops its acquisition fees (see the docstring)
     AmortizationSetup.objects.create(
         property=orleans, total_value=Money(110_000, "EUR"), land_percentage=D(15)
     ).initialize_components()

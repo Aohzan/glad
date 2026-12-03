@@ -608,14 +608,15 @@ class Property(BaseModel):
         return self.buying_date
 
     @property
-    def acquisition_fees_capitalizable(self) -> bool:
-        """Whether the acquisition fees can be added to the depreciable value:
-        only when the property was bought in the year the LMNP activity
-        started (same rule as the reference workbook); otherwise they are
-        lost."""
-        return (
-            self.lmnp_start_date is None
-            or self.lmnp_start_date.year == self.buying_date.year
+    def acquisition_fees(self) -> Decimal:
+        """Notary, agency and other acquisition fees (not the loan fees)."""
+        return sum(
+            (
+                fee.amount
+                for fee in (self.notary_fees, self.agency_fees, self.other_fees)
+                if fee is not None
+            ),
+            Decimal(0),
         )
 
     @property
@@ -917,20 +918,64 @@ class AmortizationSetup(BaseModel):
         land_percentage: Decimal = Decimal("15.00"),
         service_date: datetime.date | None = None,
     ) -> list[AmortizationAsset]:
-        """Create or update the setup of *prop*, valued at its purchase price
-        plus *extra_amount* (capitalised acquisition fees), then recreate its
-        standard components (see ``initialize_components``)."""
-        total_value = Money(prop.buying_value.amount + extra_amount, prop.currency)
+        """Create or update the setup of *prop* (see ``record``), then recreate
+        its standard components (see ``initialize_components``)."""
         with transaction.atomic():
-            setup, _created = cls.objects.update_or_create(
-                property=prop,
-                defaults={
-                    "total_value": total_value,
-                    "land_percentage": land_percentage,
-                    "service_date": service_date,
-                },
+            setup = cls.record(
+                prop,
+                extra_amount=extra_amount,
+                land_percentage=land_percentage,
+                service_date=service_date,
             )
             return setup.initialize_components()
+
+    @classmethod
+    def record(
+        cls,
+        prop: Property,
+        *,
+        extra_amount: Decimal = Decimal(0),
+        land_percentage: Decimal = Decimal("15.00"),
+        service_date: datetime.date | None = None,
+    ) -> AmortizationSetup:
+        """Create or update the setup of *prop*, valued at its purchase price
+        plus *extra_amount* (capitalised acquisition fees), and leave its
+        components as they are: for components entered by hand."""
+        setup, _created = cls.objects.update_or_create(
+            property=prop,
+            defaults={
+                "total_value": Money(
+                    prop.buying_value.amount + extra_amount, prop.currency
+                ),
+                "land_percentage": land_percentage,
+                "service_date": service_date,
+            },
+        )
+        return setup
+
+    @classmethod
+    def activity_capitalizes_fees(cls, exclude: Property | None = None) -> bool | None:
+        """The acquisition-fee option of the LMNP activity, from the setups of
+        its properties that have fees: capitalised (True) or expensed (False).
+        The option covers every property of the activity
+        (BOI-BIC-CHG-20-20-10 § 170). None when no property has chosen yet,
+        or when they disagree."""
+        setups = cls.objects.filter(
+            property__tax_regime=Property.TaxRegime.LMNP_REEL
+        ).select_related("property")
+        if exclude is not None:
+            setups = setups.exclude(property=exclude)
+        options = {
+            setup.capitalizes_fees
+            for setup in setups
+            if setup.property.acquisition_fees
+        }
+        return options.pop() if len(options) == 1 else None
+
+    @builtins.property
+    def capitalizes_fees(self) -> bool:
+        """Whether acquisition fees were added to the value to depreciate."""
+        return self.extra_amount > 0
 
     @builtins.property
     def extra_amount(self) -> Decimal:

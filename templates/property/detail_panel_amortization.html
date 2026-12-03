@@ -59,10 +59,14 @@
             {% endfor %}
             <span class="fw-semibold">= {{ acquisition_fees_total|floatformat:0 }} €</span>
           </div>
-          {% if not acquisition_fees_capitalizable %}
-          <div class="alert alert-warning py-1 px-2 small mb-2">
-            {% icon "triangle-alert" "me-1" %}
-            {% translate "The property was bought before the year the LMNP activity started: acquisition fees cannot be depreciated and are set to 0 by default." %}
+          {% if acquisition_fees_option is not None %}
+          <div class="alert alert-info py-1 px-2 small mb-2">
+            {% icon "info" "me-1" %}
+            {% if acquisition_fees_option %}
+              {% translate "The other LMNP properties capitalise their acquisition fees: the option covers the whole activity." %}
+            {% else %}
+              {% translate "The other LMNP properties deduct their acquisition fees in their first year: the option covers the whole activity." %}
+            {% endif %}
           </div>
           {% endif %}
           {% endif %}

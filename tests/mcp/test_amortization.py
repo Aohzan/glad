@@ -313,17 +313,27 @@ def test_initialize_amortization_reports_errors_before_the_confirmation(write_ke
 
 
 @pytest.mark.django_db
-def test_initialize_amortization_refuses_fees_that_cannot_be_capitalised(write_key):
+def test_initialize_amortization_follows_the_activity_fee_option(write_key):
+    AmortizationSetup.objects.all().delete()
+    first = _bare_lmnp_property()
+    first.notary_fees = Money(9000, "EUR")
+    first.save()
+    AmortizationSetup.initialize(first)
     prop = _bare_lmnp_property()
-    prop.lmnp_start_date = datetime.date(2027, 1, 1)
+    prop.notary_fees = Money(8000, "EUR")
     prop.save()
     with pytest.raises(ToolFailed, match="extra_amount"):
         call_tool(
             write_key,
             "initialize_amortization",
             property_id=prop.pk,
-            extra_amount="9000",
+            extra_amount="8000",
+            land_percentage="20",
         )
+    call_tool(
+        write_key, "initialize_amortization", property_id=prop.pk, land_percentage="20"
+    )
+    assert not AmortizationSetup.objects.get(property=prop).capitalizes_fees
 
 
 @pytest.mark.django_db
@@ -337,3 +347,35 @@ def test_get_amortization_tells_when_the_components_are_outdated(api_key):
     result = call_tool(api_key, "get_amortization", property_id=prop.pk)
     assert result["setup"]["components_up_to_date"] is False
     assert result["setup"]["components_start_date"] == "2027-01-01"
+
+
+@pytest.mark.django_db
+def test_initialize_amortization_can_keep_the_components(write_key):
+    prop = _lmnp_property_with_components()
+    AmortizationSetup.objects.exclude(property=prop).delete()
+    before = set(
+        AmortizationAsset.objects.filter(property=prop).values_list("pk", flat=True)
+    )
+    described = call_tool(
+        write_key,
+        "initialize_amortization",
+        property_id=prop.pk,
+        extra_amount="4321",
+        keep_components=True,
+    )
+    assert described["components_to_replace"] == []
+    result = call_tool(
+        write_key,
+        "initialize_amortization",
+        property_id=prop.pk,
+        extra_amount="4321",
+        keep_components=True,
+        confirm=True,
+    )
+    assert result["setup"]["acquisition_fees_included"] == "4321"
+    assert (
+        set(
+            AmortizationAsset.objects.filter(property=prop).values_list("pk", flat=True)
+        )
+        == before
+    )
