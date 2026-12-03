@@ -337,6 +337,13 @@ def test_initialize_amortization_follows_the_activity_fee_option(write_key):
 
 
 @pytest.mark.django_db
+def test_initialize_amortization_needs_the_land_share(write_key):
+    prop = _bare_lmnp_property()
+    with pytest.raises(ToolFailed, match="land_percentage"):
+        call_tool(write_key, "initialize_amortization", property_id=prop.pk)
+
+
+@pytest.mark.django_db
 def test_get_amortization_tells_when_the_components_are_outdated(api_key):
     prop = _bare_lmnp_property()
     AmortizationSetup.initialize(prop)

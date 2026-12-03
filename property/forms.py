@@ -637,15 +637,11 @@ class AmortizationInitForm(forms.Form):
     )
     land_percentage = forms.DecimalField(
         label=_("Land percentage (%)"),
-        help_text=_(
-            "Non-depreciable land share as a percentage of total value. Default: 15 %."
-        ),
+        help_text=AmortizationSetup.land_percentage.field.help_text,
         min_value=Decimal(0),
         max_value=Decimal(100),
         decimal_places=2,
         max_digits=5,
-        initial=Decimal("15.00"),
-        required=False,
         widget=forms.NumberInput(
             attrs={
                 "class": "form-control",
@@ -699,10 +695,6 @@ class AmortizationInitForm(forms.Form):
                 )
             )
         return value
-
-    def clean_land_percentage(self) -> Decimal:
-        value = self.cleaned_data.get("land_percentage")
-        return value if value is not None else Decimal("15.00")
 
 
 # ─── SCPI ────────────────────────────────────────────────────────────────────────────────

@@ -148,8 +148,10 @@ def initialize_amortization(
     expense of the first year instead. This irrevocable option covers every
     property of the LMNP activity: by default it follows the other
     properties, or capitalises the fees of the property when none has chosen
-    yet. *land_percentage* is the non-depreciable land share (15 by default):
-    no text sets it, ask the user to confirm it. The components start at the later of the purchase, the
+    yet. *land_percentage* is the non-depreciable land share, required for a
+    first setup: no text sets it, so ask the user for the land value of the
+    deed, an expert valuation or comparable sales (BOI-BIC-CHAMP-40-20 § 58),
+    never assume a default. The components start at the later of the purchase, the
     start of the LMNP activity and *service_date*, the date the property was
     first available for rent ("" clears it). The arguments left out keep the
     values of the current setup. A property already set up has its setup

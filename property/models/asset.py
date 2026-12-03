@@ -881,7 +881,9 @@ class AmortizationSetup(BaseModel):
         default=Decimal("15.00"),
         verbose_name=_("Land percentage (%)"),
         help_text=_(
-            "Non-depreciable land share as a percentage of total value. Default: 15 %."
+            "Non-depreciable land share, as a percentage of the value. No text sets "
+            "it: take the land value given in the deed, an expert valuation or "
+            "comparable sales, and keep the evidence."
         ),
     )
     service_date = models.DateField(

@@ -705,15 +705,13 @@ class TestInitializeAmortizationView:
             )
         ) == {datetime.date(2021, 3, 1)}
 
-    def test_post_without_land_percentage_uses_the_default(
-        self, admin_client, property_obj
-    ):
+    def test_post_without_land_percentage_is_refused(self, admin_client, property_obj):
+        """No text sets the land share: the user has to give it."""
         url = reverse(
             "property:initialize_amortization", kwargs={"pk": property_obj.pk}
         )
         admin_client.post(url, {"extra_amount": "0", "land_percentage": ""})
-        setup = AmortizationSetup.objects.get(property=property_obj)
-        assert setup.land_percentage == Decimal(15)
+        assert not AmortizationSetup.objects.filter(property=property_obj).exists()
 
     def test_get_redirects(self, admin_client, property_obj):
         url = reverse(
