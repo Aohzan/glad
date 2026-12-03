@@ -125,6 +125,17 @@
   </div>
 </div>
 
+{% if amortization_setup %}
+<p class="small text-body-secondary mb-4">
+  {% translate "Standard components" %}
+  · {{ amortization_setup.total_value.amount|floatformat:0 }} €
+  · {% translate "Land" %} {{ amortization_setup.land_percentage|floatformat:"-2" }} %
+  {% if amortization_setup.service_date %}
+  · {% translate "Date of entry into service" %} {{ amortization_setup.service_date|date:"SHORT_DATE_FORMAT" }}
+  {% endif %}
+</p>
+{% endif %}
+
 {# ── Components table ────────────────────────────────────────────────────── #}
 <div class="card mb-4">
   <div class="card-header py-2">

@@ -70,12 +70,7 @@ def get_amortization_context(property_obj: Property) -> dict:
                 acquisition_fees_breakdown[str(label)] = amount
                 acquisition_fees_total += amount
 
-    # Acquisition fees can only be capitalised when the property was bought in the
-    # year the LMNP activity started (same rule as the reference workbook).
-    fees_capitalizable = (
-        property_obj.lmnp_start_date is None
-        or property_obj.lmnp_start_date.year == property_obj.buying_date.year
-    )
+    fees_capitalizable = property_obj.acquisition_fees_capitalizable
     amortization_init_form = AmortizationInitForm(
         initial={
             "extra_amount": acquisition_fees_total if fees_capitalizable else Decimal(0)
@@ -115,12 +110,17 @@ def initialize_amortization(request: HttpRequest, pk: int) -> HttpResponse:
     property_obj = get_object_or_404(Property, pk=pk)
 
     if request.method == "POST":
-        form = AmortizationInitForm(request.POST)
+        form = AmortizationInitForm(request.POST, property_obj=property_obj)
         if form.is_valid():
             AmortizationSetup.initialize(property_obj, **form.cleaned_data)
             messages.success(request, _("Default amortization components initialized."))
         else:
-            messages.error(request, _("Invalid form data. Please check the values."))
+            messages.error(
+                request,
+                " ".join(
+                    str(error) for errors in form.errors.values() for error in errors
+                ),
+            )
 
     return redirect(
         reverse("property:detail", kwargs={"pk": pk}) + "#amortization-panel"

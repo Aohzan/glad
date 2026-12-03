@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from djmoney.models.fields import MoneyField
 from moneyed import Money
@@ -608,6 +608,17 @@ class Property(BaseModel):
         return self.buying_date
 
     @property
+    def acquisition_fees_capitalizable(self) -> bool:
+        """Whether the acquisition fees can be added to the depreciable value:
+        only when the property was bought in the year the LMNP activity
+        started (same rule as the reference workbook); otherwise they are
+        lost."""
+        return (
+            self.lmnp_start_date is None
+            or self.lmnp_start_date.year == self.buying_date.year
+        )
+
+    @property
     def currency(self) -> str:
         if hasattr(self.buying_value, "currency"):
             return str(self.buying_value.currency)
@@ -910,15 +921,23 @@ class AmortizationSetup(BaseModel):
         plus *extra_amount* (capitalised acquisition fees), then recreate its
         standard components (see ``initialize_components``)."""
         total_value = Money(prop.buying_value.amount + extra_amount, prop.currency)
-        setup, _created = cls.objects.update_or_create(
-            property=prop,
-            defaults={
-                "total_value": total_value,
-                "land_percentage": land_percentage,
-                "service_date": service_date,
-            },
+        with transaction.atomic():
+            setup, _created = cls.objects.update_or_create(
+                property=prop,
+                defaults={
+                    "total_value": total_value,
+                    "land_percentage": land_percentage,
+                    "service_date": service_date,
+                },
+            )
+            return setup.initialize_components()
+
+    @builtins.property
+    def extra_amount(self) -> Decimal:
+        """Acquisition fees added to the purchase price in ``total_value``."""
+        return max(
+            Decimal(0), self.total_value.amount - self.property.buying_value.amount
         )
-        return setup.initialize_components()
 
     def initialize_components(self) -> list[AmortizationAsset]:
         """Create the default LMNP amortization components for this setup.

@@ -99,7 +99,13 @@ class AmortizationSetupInline(admin.StackedInline):
     model = AmortizationSetup
     extra = 0
     readonly_fields = ("created_at", "updated_at")
-    fields = ("total_value", "land_percentage", "created_at", "updated_at")
+    fields = (
+        "total_value",
+        "land_percentage",
+        "service_date",
+        "created_at",
+        "updated_at",
+    )
 
 
 @admin.register(Property)

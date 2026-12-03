@@ -1215,3 +1215,69 @@ class TestServiceDate:
             get_amortization_table(property_obj.pk, 2021, on_balance_sheet=True) == []
         )
         assert len(get_amortization_table(property_obj.pk, 2021)) == 1
+
+
+@pytest.mark.django_db
+class TestAcquisitionFeesRule:
+    def test_init_refuses_fees_when_the_activity_started_later(
+        self, admin_client, property_obj
+    ):
+        property_obj.lmnp_start_date = datetime.date(2022, 1, 1)
+        property_obj.save()
+        url = reverse(
+            "property:initialize_amortization", kwargs={"pk": property_obj.pk}
+        )
+        response = admin_client.post(
+            url, {"extra_amount": "15000", "land_percentage": "15"}, follow=True
+        )
+        assert not AmortizationSetup.objects.filter(property=property_obj).exists()
+        assert "cannot be depreciated" in str(next(iter(response.context["messages"])))
+
+    def test_panel_shows_the_setup(self, admin_client, property_obj):
+        AmortizationSetup.initialize(
+            property_obj, service_date=datetime.date(2021, 3, 1)
+        )
+        url = reverse("property:panel_amortization", kwargs={"pk": property_obj.pk})
+        content = admin_client.get(url).content.decode()
+        assert "200000 €" in content
+
+
+@pytest.mark.django_db
+class TestCapitalisedEntryForm:
+    def test_a_capitalised_expense_stays_a_works_expense(self, property_obj):
+        from property.forms import PropertyLedgerEntryEditForm
+
+        entry = PropertyLedgerEntry.objects.create(
+            property=property_obj,
+            flow_type=PropertyLedgerEntry.FlowType.EXPENSE,
+            management_category="works",
+            amount=Money(1200, "EUR"),
+            entry_date=datetime.date(2025, 3, 10),
+        )
+        asset = AmortizationAsset.objects.create(
+            property=property_obj,
+            label="Cuisine",
+            beginning_date=datetime.date(2025, 3, 10),
+            value_total=Money(1200, "EUR"),
+            duration_years=10,
+        )
+        asset.source_transactions.add(entry)
+        data = {
+            "flow_type": "expense",
+            "amount_0": "1200",
+            "amount_1": "EUR",
+            "entry_date": "2025-03-10",
+            "management_category": "insurance",
+            "recurrence_type": "none",
+        }
+        form = PropertyLedgerEntryEditForm(
+            data, instance=entry, property_obj=property_obj
+        )
+        assert not form.is_valid()
+        assert "capitalised" in str(form.errors)
+        form = PropertyLedgerEntryEditForm(
+            {**data, "management_category": "maintenance"},
+            instance=entry,
+            property_obj=property_obj,
+        )
+        assert form.is_valid(), form.errors
