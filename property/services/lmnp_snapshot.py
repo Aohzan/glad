@@ -84,7 +84,7 @@ def build_snapshot_payload(properties: list, year: int) -> dict:
             "amortization": {
                 p.pk: [
                     {k: v for k, v in row.items() if k != "source_transactions"}
-                    for row in get_amortization_table(p.pk, year)
+                    for row in get_amortization_table(p.pk, year, on_balance_sheet=True)
                 ]
                 for p in properties
             },

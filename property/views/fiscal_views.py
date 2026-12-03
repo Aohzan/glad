@@ -108,44 +108,16 @@ def get_amortization_context(property_obj: Property) -> dict:
 def initialize_amortization(request: HttpRequest, pk: int) -> HttpResponse:
     """Initialize the standard LMNP amortization components in one click (POST only).
 
-    Creates an AmortizationSetup using the property's buying_value optionally
-    increased by acquisition fees (notary, agency, other), then calls
-    initialize_components() to generate the five standard LMNP assets.
+    Creates or updates the AmortizationSetup of the property, valued at its
+    buying_value plus the acquisition fees to include, then recreates the
+    standard LMNP components (see ``AmortizationSetup.initialize``).
     """
-    from decimal import Decimal
-
-    from moneyed import Money
-
     property_obj = get_object_or_404(Property, pk=pk)
 
     if request.method == "POST":
         form = AmortizationInitForm(request.POST)
         if form.is_valid():
-            extra_amount = form.cleaned_data["extra_amount"]
-            land_percentage = form.cleaned_data["land_percentage"]
-
-            currency = str(property_obj.currency)
-            base_amount = (
-                property_obj.buying_value.amount
-                if hasattr(property_obj.buying_value, "amount")
-                else Decimal(str(property_obj.buying_value))
-            )
-            total_value = Money(base_amount + extra_amount, currency)
-
-            try:
-                setup = property_obj.amortization_setup  # ty: ignore[missing-attribute]
-                setup.total_value = total_value
-                setup.land_percentage = land_percentage
-                setup.save()
-            except AmortizationSetup.DoesNotExist:
-                setup = AmortizationSetup(
-                    property=property_obj,
-                    total_value=total_value,
-                    land_percentage=land_percentage,
-                )
-                setup.save()
-
-            setup.initialize_components()
+            AmortizationSetup.initialize(property_obj, **form.cleaned_data)
             messages.success(request, _("Default amortization components initialized."))
         else:
             messages.error(request, _("Invalid form data. Please check the values."))

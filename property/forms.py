@@ -631,9 +631,23 @@ class AmortizationInitForm(forms.Form):
         ),
     )
 
+    service_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(
+            attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"
+        ),
+        input_formats=["%Y-%m-%d"],
+        label=_("Date of entry into service"),
+        help_text=AmortizationSetup.service_date.field.help_text,
+    )
+
     def clean_extra_amount(self) -> Decimal:
         value = self.cleaned_data.get("extra_amount")
         return value if value is not None else Decimal(0)
+
+    def clean_land_percentage(self) -> Decimal:
+        value = self.cleaned_data.get("land_percentage")
+        return value if value is not None else Decimal("15.00")
 
 
 # ─── SCPI ────────────────────────────────────────────────────────────────────────────────

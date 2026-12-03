@@ -718,10 +718,13 @@ def get_fiscal_deficit_carryforward(properties: Sequence | int, year: int) -> De
 # ─── Amortization helpers ────────────────────────────────────────────────────
 
 
-def get_amortization_table(property_id: int, year: int) -> list[dict]:
+def get_amortization_table(
+    property_id: int, year: int, *, on_balance_sheet: bool = False
+) -> list[dict]:
     """
     Return the amortization table for all AmortizationAsset items of a property
-    for a given fiscal year.
+    for a given fiscal year; with *on_balance_sheet*, only the assets acquired
+    by the end of the year, as on the 2033-A and 2033-C.
 
     Each dict contains:
       - label: str
@@ -752,6 +755,8 @@ def get_amortization_table(property_id: int, year: int) -> list[dict]:
 
     table = []
     for asset in assets:
+        if on_balance_sheet and asset.acquisition_date.year > year:
+            continue
         base = asset.depreciable_base()
         dotation = asset.get_annual_amortization(year)
         cumul = asset.cumulative_amortization(year)
@@ -919,7 +924,8 @@ def get_bilan_data(property_id: int, year: int) -> dict:
     Return 2033-A Bilan simplifié data for a property at year-end.
 
     Returns:
-      - immobilisations_brutes: sum of all asset value_total (incl. land if setup exists)
+      - immobilisations_brutes: sum of the value_total of the assets acquired
+        by the end of the year (incl. land if setup exists)
       - amortissements_cumules: sum of cumulative amortizations up to year
       - valeur_nette_comptable: brut - cumulé
       - emprunts: remaining loan balance at year-end
@@ -930,7 +936,13 @@ def get_bilan_data(property_id: int, year: int) -> dict:
     """
     from property.models import AmortizationAsset, PropertyLoan
 
-    assets = AmortizationAsset.objects.filter(property_id=property_id)
+    assets = [
+        asset
+        for asset in AmortizationAsset.objects.filter(
+            property_id=property_id
+        ).select_related("property")
+        if asset.acquisition_date.year <= year
+    ]
     brut = sum((a.value_total.amount for a in assets), Decimal(0))
 
     # Land is included as an AmortizationAsset (cerfa_category="terrains").
@@ -947,7 +959,7 @@ def get_bilan_data(property_id: int, year: int) -> dict:
         (loan.remaining_balance(year_end).amount for loan in loans), Decimal(0)
     )
 
-    summary = get_property_year_lines(property_id, year, list(assets))
+    summary = get_property_year_lines(property_id, year, assets)
 
     # On the 2033-A balance sheet the Passif must equal the Actif net.
     # Actif net = immobilisations brutes − amortissements cumulés = brut − cumul
@@ -962,11 +974,7 @@ def get_bilan_data(property_id: int, year: int) -> dict:
 
     # Cost of assets acquired during this year (2033-A-182)
     cout_revient_acquisitions = sum(
-        (
-            a.value_total.amount
-            for a in assets
-            if a.beginning_date and a.beginning_date.year == year
-        ),
+        (a.value_total.amount for a in assets if a.acquisition_date.year == year),
         Decimal(0),
     )
 
@@ -1004,7 +1012,10 @@ def get_immobilisation_movements(property_id: int, year: int) -> dict:
     )
     rows = []
     for asset in assets:
-        acq_year = asset.beginning_date.year if asset.beginning_date else year
+        acq_year = asset.acquisition_date.year
+        if acq_year > year:
+            # Not acquired yet: not on the balance sheet of the year.
+            continue
         value_total = asset.value_total.amount
         amort_start = asset.cumulative_amortization(year - 1)
         dotation = asset.get_annual_amortization(year)

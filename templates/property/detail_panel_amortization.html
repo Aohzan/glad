@@ -37,6 +37,15 @@
           <div class="form-text">{{ amortization_init_form.land_percentage.help_text }}</div>
         </div>
 
+        {# ── Date of entry into service ─────────────────────────────────── #}
+        <div class="col-12 col-md-6">
+          <label class="form-label fw-semibold text-body-secondary small" for="id_service_date">
+            {{ amortization_init_form.service_date.label }}
+          </label>
+          {{ amortization_init_form.service_date }}
+          <div class="form-text">{{ amortization_init_form.service_date.help_text }}</div>
+        </div>
+
         {# ── Acquisition fees ───────────────────────────────────────────── #}
         <div class="col-12">
           <label class="form-label fw-semibold text-body-secondary small" for="id_extra_amount">
