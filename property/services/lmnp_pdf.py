@@ -13,9 +13,14 @@ from base.services.pdf import FONT, BasePdf, money
 
 __all__ = ["money", "render_lmnp_pdf"]
 
-# Cerfa line labels shared by every rendering of the 2033-B.
+# Cerfa line labels shared by every rendering of the 2033-B (2033-SD 2026).
 LINES_2033B = (
-    ("218", "Production vendue – services (loyers, charges refacturées)", "recettes"),
+    (
+        "218",
+        "Production vendue – services (loyers, charges refacturées)",
+        "production_vendue_218",
+    ),
+    ("230", "Autres produits", "autres_produits_230"),
     ("242", "Autres charges externes", "autres_charges_externes"),
     ("244", "Impôts, taxes et versements assimilés", "impots_taxes"),
     ("243", "  dont CFE", "cfe"),
@@ -25,11 +30,12 @@ LINES_2033B = (
     ("310", "Bénéfice ou perte (résultat comptable)", "cerfa_310"),
     ("318", "Réintégration : amortissements non déductibles (art. 39 C)", "cerfa_318"),
     ("350", "Déduction : amortissements différés antérieurs imputés", "cerfa_350"),
-    ("352", "Résultat fiscal avant imputation des déficits antérieurs", "cerfa_352"),
-    ("360", "Déficits antérieurs imputés", "cerfa_360"),
-    ("370", "Résultat fiscal après imputation des déficits antérieurs", "cerfa_370"),
+    ("352", "Résultat fiscal avant imputation des déficits : bénéfice", "case_352"),
+    ("354", "Résultat fiscal avant imputation des déficits : déficit", "cerfa_354"),
+    ("370", "Résultat fiscal après imputation des déficits : bénéfice", "case_370"),
+    ("372", "Résultat fiscal après imputation des déficits : déficit", "cerfa_372"),
 )
-TOTAL_LINES = {"270", "310", "352", "370"}
+TOTAL_LINES = {"270", "310", "352", "354", "370", "372"}
 
 
 class LmnpPdf(BasePdf):
@@ -96,27 +102,22 @@ def _page_summary(pdf: LmnpPdf) -> None:
             ["Résultat comptable (2033-B 310)", money(b["cerfa_310"])],
             ["Plafond d'amortissement déductible (art. 39 C)", money(b["plafond_39c"])],
             [
-                "Amortissements différés en fin d'exercice (SUIV39C)",
+                "Amortissements différés en fin d'exercice (art. 39 C)",
                 money(b["deferred_balance"]),
             ],
             [
-                "Résultat fiscal avant déficits antérieurs (2033-B 352)",
+                "Résultat fiscal (2033-B 352/370, déficit si négatif)",
                 money(b["cerfa_352"]),
-            ],
-            [
-                "Résultat fiscal après déficits antérieurs (2033-B 370)",
-                money(b["cerfa_370"]),
             ],
             ["2042-C PRO 5NA — revenus imposables", money(c["case_5na"])],
             ["2042-C PRO 5NY — déficit de l'année", money(c["case_5ny"])],
-            ["2042-C PRO 5CD — durée de l'exercice (mois)", str(c["case_5cd"])],
             [
-                "Déficits antérieurs encore reportables",
-                money(c["deficit_carryforward"]),
+                "Déficits antérieurs non encore déduits (5GA à 5GJ)",
+                money(c.get("deficits_start") or 0),
             ],
         ],
         [130, 50],
-        bold_rows={5, 6, 7, 8},
+        bold_rows={5, 6, 7},
     )
     checklist = pdf.payload.get("checklist") or {}
     if checklist.get("properties"):
@@ -199,15 +200,15 @@ def _page_2033b(pdf: LmnpPdf) -> None:
     pdf.add_page()
     pdf.heading("2033-B — Compte de résultat simplifié")
     pdf.note(
-        "Plafond art. 39 C = produits − charges afférentes au bien (hors frais de "
+        "Plafond art. 39 C = loyers − charges afférentes aux biens (hors frais de "
         f"comptabilité) − impôts − intérêts = {money(b['plafond_39c'])}. Dotation "
         f"{money(b['amortization_total'])}, déduite {money(b['amortization_deductible'])}, "
-        f"différée {money(b['cerfa_318'])} (ligne 318). Déficits antérieurs disponibles "
-        f"{money(b['deficits_anterieurs'])}."
+        f"différée {money(b['cerfa_318'])} (ligne 318). Ligne 360 vide : les déficits "
+        "antérieurs d'un LMNP s'imputent sur la 2042-C PRO (cases 5GA à 5GJ)."
     )
     has_cfe = Decimal(str(b.get("cfe") or 0)) != 0
     rows = [
-        [line, label, money(b[key])]
+        [line, label, money(b.get(key) or 0)]
         for line, label, key in LINES_2033B
         if line != "243" or has_cfe
     ]
@@ -302,12 +303,14 @@ def _page_2033c(pdf: LmnpPdf) -> None:
 def _page_suiv39c(pdf: LmnpPdf) -> None:
     acc = pdf.payload["accounting"]
     pdf.add_page()
-    pdf.heading("SUIV39C — Amortissements différés (art. 39 C) et déficits reportables")
+    pdf.heading("État de suivi des amortissements réputés différés (art. 39 C)")
     pdf.note(
-        "L'amortissement n'est déductible qu'à hauteur des loyers diminués des autres charges "
-        "afférentes au bien ; la fraction non déduite est reportée sans limite de durée. "
-        "Un déficit LMNP est imputable sur les bénéfices LMNP des dix années suivantes "
-        "(art. 156 I 1° ter CGI)."
+        "État libre joint à la déclaration de résultat (BOI-BIC-AMT-20-40-10-40 § 1, "
+        "modèle BOI-FORM-000038). L'amortissement n'est déductible qu'à hauteur des "
+        "loyers diminués des autres charges afférentes aux biens ; la fraction non "
+        "déduite est reportée sans limite de durée (art. 39 C II 3 CGI). Un déficit LMNP "
+        "est imputable sur les revenus LMNP des dix années suivantes (art. 156 I 1° ter "
+        "CGI)."
     )
     pdf.subheading("Suivi des amortissements différés")
     rows = [
@@ -360,23 +363,27 @@ def _page_2042c(pdf: LmnpPdf) -> None:
         ["", "Montant"],
         [
             [
-                "Résultat fiscal avant imputation des déficits antérieurs (2033-B 352)",
-                money(f["resultat_fiscal_352"]),
+                "1 — Résultat fiscal (2033-B 370 / 372, déficit si négatif)",
+                money(f["resultat_fiscal_370"]),
             ],
             [
-                "Bénéfice imposable ou déficit déductible (2033-B 370)",
-                money(f["resultat_fiscal_370"]),
+                (
+                    "7 — Résultat BIC non professionnel avant imputation des "
+                    "déficits (2031-bis, 7a / 7b)"
+                ),
+                money(f["resultat_fiscal_352"]),
             ],
         ],
         [130, 50],
-        bold_rows={1},
+        bold_rows={0},
     )
     pdf.subheading("2042-C PRO — Locations meublées non professionnelles, régime réel")
     rows = [
-        ["5CD", "Durée de l'exercice en mois", str(c["case_5cd"])],
         ["5NA", "Revenus imposables — cas général", money(c["case_5na"])],
         ["5NY", "Déficit de l'année — cas général", money(c["case_5ny"])],
     ]
+    if c.get("case_5cd") and c["case_5cd"] < 12:
+        rows.insert(0, ["5CD", "Durée de l'exercice en mois", str(c["case_5cd"])])
     rows += [
         [
             entry["label"],
@@ -389,7 +396,10 @@ def _page_2042c(pdf: LmnpPdf) -> None:
         ["Case", "Libellé", "Montant"],
         rows,
         [20, 120, 40],
-        bold_rows={1, 2},
+        bold_rows={
+            len(rows) - len(c["deficit_cases_list"]) - 2,
+            len(rows) - len(c["deficit_cases_list"]) - 1,
+        },
         text_columns=2,
     )
 

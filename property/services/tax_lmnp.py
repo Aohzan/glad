@@ -4,7 +4,8 @@ LMNP réel tax engine.
 The engine turns the ledger entries and the amortization assets of the LMNP
 properties into the figures of the French tax forms (liasse fiscale):
 2033-A (bilan), 2033-B (compte de résultat), 2033-C (immobilisations),
-2031/2031-bis, SUIV39C and 2042-C PRO.
+2031/2031-bis, the état de suivi of the deferred amortization (BOI-FORM-000038)
+and 2042-C PRO.
 
 Reading guide
 =============
@@ -20,21 +21,24 @@ Every field of ``LmnpYearResult`` is named after its cerfa line (``_218``,
 ``_310``…) and documents its formula, so that the code can be cross-checked
 against the official forms and against public sources:
 
-- art. 39 C II CGI and BOI-BIC-AMT-20-40-10-20 § 40-70: the amortization
-  deductible in a year is capped at the rents minus the other charges of the
-  property (accounting fees excluded). The excess is carried forward without
-  time limit (amortissements réputés différés, SUIV39C).
-- art. 156 I 1° ter CGI: a BIC non professionnel deficit is only deductible
-  from BIC non professionnel profits of the ten following years (2042-C PRO
-  boxes 5GA to 5GJ).
-- finance act 2025 art. 84: the amortization deducted is added back to the
-  capital gain when the property is sold (not computed here).
+- art. 39 C II 2 CGI and BOI-BIC-AMT-20-40-10-20 § 40-100: the amortization
+  deductible in a year is capped, for the whole activity, at the rents
+  minus the other charges of the properties (accounting fees excluded). The
+  excess is carried forward without time limit (art. 39 C II 3, amortissements
+  réputés différés) and deducted later within the same cap.
+- art. 156 I 1° ter CGI and BOI-BIC-CHAMP-40-20 § 240-250: a LMNP deficit is
+  only deductible from LMNP income of the ten following years. The taxpayer
+  declares the result before that imputation (2042-C PRO 5NA/5NY) and the
+  deficits not yet deducted (5GA to 5GJ); the tax office imputes them.
+- art. 150 VB III CGI (finance act 2025 art. 84): the amortization deducted is
+  added back to the capital gain when the property is sold
+  (``property.services.capital_gain``).
 
 Dated constants (thresholds, rates) live in ``property.services.lmnp_rules``.
 
-2033-B cerfa line reference:
+2033-B cerfa line reference (2033-SD 2026 and its notice 2033-NOT-SD):
   218 = Production vendue (services): loyers et charges refacturées
-  209 = Autres produits d'exploitation
+  230 = Autres produits
   242 = Autres charges externes: gestion, copropriété, entretien, assurances…
   244 = Impôts, taxes et versements assimilés: taxe foncière, CFE
   243 = dont CFE (sous-ligne de 244)
@@ -44,9 +48,11 @@ Dated constants (thresholds, rates) live in ``property.services.lmnp_rules``.
   310 = Bénéfice ou perte (résultat comptable)
   318 = Réintégration: amortissements non déductibles (art. 39 C)
   350 = Déduction: amortissements différés antérieurs imputés (art. 39 C)
-  352 = Résultat fiscal avant imputation des déficits antérieurs
-  360 = Déficits antérieurs imputés
-  370 = Résultat fiscal après imputation des déficits antérieurs
+  352/354 = Résultat fiscal avant imputation des déficits antérieurs
+          (bénéfice / déficit)
+  360 = Déficits antérieurs imputés: companies under corporate tax only, so
+        always empty for a LMNP, whose deficits are imputed on the 2042
+  370/372 = Résultat fiscal après imputation des déficits (bénéfice / déficit)
 """
 
 import datetime
@@ -57,11 +63,15 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from property.models.ledger import ManagementCategory
 from property.services.lmnp_rules import (
     CAP_39C_EXCLUDED_CATEGORIES,
     DEFICIT_CARRYFORWARD_YEARS,
+    LMP_REVENUE_THRESHOLD,
+    SMALL_EQUIPMENT_THRESHOLD,
+    filing_deadline,
 )
 from property.utils import LoanCosts
 
@@ -109,7 +119,7 @@ def _build_by_line_categories(by_category: dict[str, Decimal]) -> dict[str, list
     for value in result.values():
         value.sort(key=lambda x: x["label"])
 
-    # Virtual "recettes" group: all section="recettes" categories (for 218/209 combined row)
+    # Virtual "recettes" group: all section="recettes" categories (218 and 230)
     recettes_cats = sorted(
         [
             {
@@ -141,8 +151,8 @@ class LmnpYearInputs:
     year: int
     #: Loyers, charges refacturées, reversements (2033-B 218).
     revenue_218: Decimal = ZERO
-    #: Autres produits (2033-B 209).
-    other_income_209: Decimal = ZERO
+    #: Autres produits (2033-B 230).
+    other_income_230: Decimal = ZERO
     #: Autres charges externes (2033-B 242), accounting fees included.
     external_charges_242: Decimal = ZERO
     #: Part of line 242 that is not "afférente au bien" for the art. 39 C cap.
@@ -177,20 +187,21 @@ class LmnpYearResult:
 
     # ── 2033-B, A: résultat comptable ────────────────────────────────────────
     revenue_218: Decimal
-    other_income_209: Decimal
+    other_income_230: Decimal
     external_charges_242: Decimal
     accounting_fees: Decimal
     taxes_244: Decimal
     cfe_243: Decimal
     depreciation_254: Decimal
-    #: 270 = 218 + 209 − 242 − 244 − 254
+    #: 270 = 218 + 230 − 242 − 244 − 254
     operating_result_270: Decimal
     financial_charges_294: Decimal
     #: 310 = 270 − 294 (bénéfice ou perte comptable)
     accounting_result_310: Decimal
 
     # ── Art. 39 C: amortization cap ──────────────────────────────────────────
-    #: max(0, 218 + 209 − (242 − frais de comptabilité) − 244 − 294)
+    #: max(0, 218 − (242 − frais de comptabilité) − 244 − 294): the rents
+    #: (§ 50) minus the charges afférentes (§ 60-70).
     depreciation_cap_39c: Decimal
     #: min(254, cap): the part of this year's dotation that is deductible.
     depreciation_deducted: Decimal
@@ -198,37 +209,46 @@ class LmnpYearResult:
     depreciation_reintegrated_318: Decimal
     #: Stock of deferred amortization at the start of the year.
     deferred_depreciation_start: Decimal
-    #: 350 = min(stock début, max(0, 310 + 318)): déduction des ARD antérieurs.
+    #: 350 = min(stock début, plafond − déduit): the deferred amortization is
+    #: deducted within the room the cap leaves (art. 39 C II 3).
     deferred_depreciation_used_350: Decimal
-    #: Stock at the end of the year = début + 318 − 350 (SUIV39C).
+    #: Stock at the end of the year = début + 318 − 350 (état de suivi).
     deferred_depreciation_end: Decimal
 
     # ── 2033-B, B: résultat fiscal ───────────────────────────────────────────
-    #: 352 = 310 + 318 − 350, signed (bénéfice > 0, déficit < 0).
+    #: 310 + 318 − 350, signed: bénéfice 352 when positive, déficit 354.
     fiscal_result_352: Decimal
+    #: 370 (bénéfice) / 372 (déficit) = 352/354: line 360 is left empty.
+    fiscal_result_370: Decimal
     #: Déficits antérieurs encore reportables au début de l'année (after the
-    #: 10-year purge), by year of origin.
+    #: 10-year purge), by year of origin: 2042-C PRO 5GA to 5GJ.
     prior_deficits_start: dict[int, Decimal]
-    #: 360 = déficits antérieurs imputés = min(Σ disponibles, max(0, 352)).
-    prior_deficits_used_360: Decimal
+    #: Déficits antérieurs that the tax office imputes on this year's profit,
+    #: the oldest first (informational: not a box of the forms).
+    prior_deficits_used: Decimal
     #: Déficits reportables en fin d'année, by year of origin (includes this year).
     deficits_end: dict[int, Decimal]
-    #: 370 = 352 − 360 when 352 > 0, else 352.
-    fiscal_result_370: Decimal
 
     # ── 2042-C PRO ───────────────────────────────────────────────────────────
-    #: 5NA revenus imposables, régime réel, cas général = max(0, 370).
+    #: 5NA revenus imposables, régime réel, cas général = max(0, 352), before
+    #: the imputation of the deficits of previous years.
     case_5na: Decimal
     #: 5NY déficit de l'année, régime réel, cas général = max(0, −352).
     case_5ny: Decimal
-    #: 5CD durée de l'exercice en mois (12, or fewer for the first year).
-    case_5cd: int
-    #: (box, year of origin, remaining deficit) for 5GJ (N-1) … 5GA (N-10).
+    #: 5CD durée de l'exercice en mois, only when shorter than 12 months.
+    case_5cd: int | None
+    #: (box, year of origin, deficit not yet deducted at the start of the
+    #: year) for 5GJ (N-1) … 5GA (N-10).
     deficit_cases: tuple[tuple[str, int, Decimal], ...]
 
     @property
     def is_profit(self) -> bool:
         return self.fiscal_result_352 >= ZERO
+
+    @property
+    def taxable_after_deficits(self) -> Decimal:
+        """Profit left once the tax office has imputed the deficits."""
+        return max(ZERO, self.fiscal_result_352 - self.prior_deficits_used)
 
     @property
     def deficit_carryforward(self) -> Decimal:
@@ -239,6 +259,7 @@ class LmnpYearResult:
         """Plain dict (JSON-friendly after freezing) of every field."""
         data = asdict(self)
         data["is_profit"] = self.is_profit
+        data["taxable_after_deficits"] = self.taxable_after_deficits
         data["deficit_carryforward"] = self.deficit_carryforward
         return data
 
@@ -264,7 +285,7 @@ def compute_year(
     """
     carry = carry or FiscalCarry()
     year = inputs.year
-    income = inputs.revenue_218 + inputs.other_income_209
+    income = inputs.revenue_218 + inputs.other_income_230
 
     # A - Résultat comptable (2033-B)
     operating_result_270 = (
@@ -275,11 +296,12 @@ def compute_year(
     )
     accounting_result_310 = operating_result_270 - inputs.financial_charges_294
 
-    # Art. 39 C: the dotation is deductible up to the rents minus the charges
-    # "afférentes au bien" (interest and taxes included, accounting fees excluded).
+    # Art. 39 C II 2: the dotation is deductible up to the rents (§ 50, other
+    # income excluded) minus the charges "afférentes au bien" (interest and
+    # taxes included, accounting fees excluded: BOI-BIC-AMT-20-40-10-20 § 60-70).
     depreciation_cap_39c = max(
         ZERO,
-        income
+        inputs.revenue_218
         - (inputs.external_charges_242 - inputs.accounting_fees)
         - inputs.taxes_244
         - inputs.financial_charges_294,
@@ -287,11 +309,12 @@ def compute_year(
     depreciation_deducted = min(inputs.depreciation_254, depreciation_cap_39c)
     depreciation_reintegrated_318 = inputs.depreciation_254 - depreciation_deducted
 
-    # Deferred amortization of previous years is deducted (line 350) as soon as
-    # the result before that deduction is a profit, without creating a deficit.
+    # Art. 39 C II 3: the deferred amortization of previous years is deducted
+    # (line 350) within the room the cap leaves once this year's dotation is
+    # deducted (BOI-BIC-AMT-20-40-10-40 § 50).
     result_before_deferred = accounting_result_310 + depreciation_reintegrated_318
     deferred_depreciation_used_350 = min(
-        carry.deferred_depreciation, max(ZERO, result_before_deferred)
+        carry.deferred_depreciation, depreciation_cap_39c - depreciation_deducted
     )
     deferred_depreciation_end = (
         carry.deferred_depreciation
@@ -299,37 +322,36 @@ def compute_year(
         - deferred_depreciation_used_350
     )
 
-    # B - Résultat fiscal avant imputation des déficits antérieurs (352)
+    # B - Résultat fiscal (352 bénéfice / 354 déficit). Line 360 is for
+    # companies under corporate tax: a LMNP leaves it empty, so 370/372 = 352/354.
     fiscal_result_352 = result_before_deferred - deferred_depreciation_used_350
 
-    # Déficits antérieurs: a deficit born in year N is usable from N+1 to N+10.
+    # Déficits antérieurs (art. 156 I 1° ter): imputed by the tax office on
+    # the LMNP profit; a deficit born in year N is usable from N+1 to N+10.
     prior_deficits_start = {
         origin: amount
         for origin, amount in sorted(carry.deficits.items())
         if origin + DEFICIT_CARRYFORWARD_YEARS >= year and amount > ZERO
     }
     deficits_end = dict(prior_deficits_start)
-    prior_deficits_used_360 = ZERO
-    if fiscal_result_352 > ZERO:
-        remaining_profit = fiscal_result_352
-        for origin in sorted(deficits_end):  # oldest first
-            if remaining_profit <= ZERO:
-                break
-            used = min(deficits_end[origin], remaining_profit)
-            deficits_end[origin] -= used
-            remaining_profit -= used
-            prior_deficits_used_360 += used
-        deficits_end = {o: d for o, d in deficits_end.items() if d > ZERO}
-        fiscal_result_370 = fiscal_result_352 - prior_deficits_used_360
-    else:
-        if fiscal_result_352 < ZERO:
-            deficits_end[year] = -fiscal_result_352
-        fiscal_result_370 = fiscal_result_352
+    prior_deficits_used = ZERO
+    remaining_profit = max(ZERO, fiscal_result_352)
+    for origin in sorted(deficits_end):  # oldest first
+        if remaining_profit <= ZERO:
+            break
+        used = min(deficits_end[origin], remaining_profit)
+        deficits_end[origin] -= used
+        remaining_profit -= used
+        prior_deficits_used += used
+    deficits_end = {o: d for o, d in deficits_end.items() if d > ZERO}
+    if fiscal_result_352 < ZERO:
+        deficits_end[year] = -fiscal_result_352
 
+    months = exercise_months(year, inputs.activity_start)
     result = LmnpYearResult(
         year=year,
         revenue_218=inputs.revenue_218,
-        other_income_209=inputs.other_income_209,
+        other_income_230=inputs.other_income_230,
         external_charges_242=inputs.external_charges_242,
         accounting_fees=inputs.accounting_fees,
         taxes_244=inputs.taxes_244,
@@ -345,15 +367,15 @@ def compute_year(
         deferred_depreciation_used_350=deferred_depreciation_used_350,
         deferred_depreciation_end=deferred_depreciation_end,
         fiscal_result_352=fiscal_result_352,
+        fiscal_result_370=fiscal_result_352,
         prior_deficits_start=prior_deficits_start,
-        prior_deficits_used_360=prior_deficits_used_360,
+        prior_deficits_used=prior_deficits_used,
         deficits_end=deficits_end,
-        fiscal_result_370=fiscal_result_370,
-        case_5na=max(ZERO, fiscal_result_370),
+        case_5na=max(ZERO, fiscal_result_352),
         case_5ny=max(ZERO, -fiscal_result_352),
-        case_5cd=exercise_months(year, inputs.activity_start),
+        case_5cd=months if months < 12 else None,
         deficit_cases=tuple(
-            (box, year - offset, deficits_end.get(year - offset, ZERO))
+            (box, year - offset, prior_deficits_start.get(year - offset, ZERO))
             for offset, box in enumerate(DEFICIT_CASES_5G, start=1)
         ),
     )
@@ -436,6 +458,7 @@ def get_category_totals_for_year(property_id: int, year: int) -> dict[str, Decim
 
     # ── Fallback: the loan schedules for the loan interest and insurance ──
     _add_loan_schedule_costs(by_category, property_id, year)
+    _add_expensed_acquisition_fees(by_category, property_id, year)
 
     return by_category
 
@@ -499,6 +522,37 @@ def _add_loan_schedule_costs(
         by_category[insurance_key] = costs.insurance
 
 
+def _add_expensed_acquisition_fees(
+    by_category: dict[str, Decimal], property_id: int, year: int
+) -> None:
+    """Expense the acquisition fees of a property in its first LMNP year when
+    its amortization setup does not capitalise them (BOI-BIC-CHG-20-20-10
+    § 140-170: they are then deductible at once). The ledger comes first: an
+    acquisition fee entry of the year replaces them. A frozen (filed) year
+    keeps what it declared.
+    """
+    from property.models import AmortizationSetup
+
+    key = str(ManagementCategory.ACQUISITION_FEES)
+    if by_category.get(key):
+        return
+    setup = (
+        AmortizationSetup.objects.filter(property_id=property_id)
+        .select_related("property")
+        .first()
+    )
+    if setup is None or setup.capitalizes_fees:
+        return
+    prop = setup.property
+    fees = prop.acquisition_fees
+    if (
+        fees > ZERO
+        and prop.amortization_start_date.year == year
+        and not is_frozen_year(property_id, year)
+    ):
+        by_category[key] = fees
+
+
 def _resolve_properties(properties: Sequence | int) -> list:
     """Accept Property instances, ids or a single id and return Property objects."""
     from property.models import Property
@@ -508,6 +562,42 @@ def _resolve_properties(properties: Sequence | int) -> list:
     ids = [p if isinstance(p, int) else p.pk for p in properties]
     found = {p.pk: p for p in Property.objects.filter(pk__in=ids)}
     return [found[i] for i in ids if i in found]
+
+
+def in_activity(prop, year: int) -> bool:
+    """Whether *prop* belongs to the LMNP activity in *year*: its activity has
+    started and it was not sold before that year. A property sold during the
+    year is declared for it (2042-C PRO 5CF, 2033-C cadre III); an inactive
+    property without a selling date has left the activity."""
+    if prop.amortization_start_date.year > year:
+        return False
+    if prop.selling_date is not None:
+        return prop.selling_date.year >= year
+    return prop.is_active
+
+
+def lmnp_properties(year: int) -> list:
+    """The LMNP réel properties declared for *year* (see ``in_activity``)."""
+    from property.models import Property
+
+    return [
+        prop
+        for prop in Property.objects.filter(tax_regime=Property.TaxRegime.LMNP_REEL)
+        if in_activity(prop, year)
+    ]
+
+
+def _with_sold_properties(properties: list, year: int) -> list:
+    """*properties* plus the LMNP réel properties sold before *year*: they
+    belonged to the activity of the previous years, whose deferred
+    amortization and deficits carry over to *year*."""
+    from property.models import Property
+
+    known = {p.pk for p in properties}
+    sold = Property.objects.filter(
+        tax_regime=Property.TaxRegime.LMNP_REEL, selling_date__year__lt=year
+    ).exclude(pk__in=known)
+    return list(properties) + [p for p in sold if p.amortization_start_date.year < year]
 
 
 def get_activity_start_date(properties: Sequence) -> datetime.date | None:
@@ -537,7 +627,7 @@ def get_property_year_lines(
     (art. 39 C cap, deferred amortization, deficits) is computed once for the
     whole activity by ``compute_activity``.
 
-    Keys: year, recettes (218 + 209), charges (242 + 244 + 294),
+    Keys: year, recettes (218 + 230), charges (242 + 244 + 294),
     charges_exploitation (242 + 244), charges_financieres (294),
     accounting_fees, result (recettes − charges), amortization_total (254),
     cerfa_310 (result − 254), by_category, by_line, by_line_categories.
@@ -610,7 +700,7 @@ def build_year_inputs(
     return LmnpYearInputs(
         year=year,
         revenue_218=line_total("218"),
-        other_income_209=line_total("209"),
+        other_income_230=line_total("230"),
         external_charges_242=line_total("242"),
         accounting_fees=total("accounting_fees"),
         taxes_244=line_total("244"),
@@ -647,7 +737,11 @@ def compute_activity(properties: Sequence | int, year: int) -> list[LmnpYearResu
     inputs = [
         build_year_inputs(
             y,
-            (get_property_year_lines(p.pk, y, assets_by_property[p.pk]) for p in props),
+            (
+                get_property_year_lines(p.pk, y, assets_by_property[p.pk])
+                for p in props
+                if in_activity(p, y)
+            ),
             activity_start,
         )
         for y in range(first_year, year + 1)
@@ -669,7 +763,9 @@ def compute_activity_year(properties: Sequence | int, year: int) -> LmnpYearResu
 
 
 def get_lmnp_summary(property_id: int, year: int) -> dict:
-    """Return the annual LMNP summary of one property, as if it were alone.
+    """Return the annual LMNP summary of one property, as if it were alone:
+    an estimate, the declared figures cover the whole activity (the art. 39 C
+    cap and the deficits are shared, BOI-BIC-AMT-20-40-10-20 § 100).
 
     Combines ``get_property_year_lines`` with the fiscal layer computed on the
     property alone. Legacy keys kept for the tests and the per-property views:
@@ -1103,8 +1199,9 @@ def get_accounting_data(properties: list, year: int) -> dict:
     """
     from property.models import AmortizationAsset
 
-    years = compute_activity(properties, year)
-    current = compute_activity_year(properties, year) if not years else years[-1]
+    history = _with_sold_properties(_resolve_properties(properties), year)
+    years = compute_activity(history, year)
+    current = compute_activity_year(history, year) if not years else years[-1]
 
     assets_by_property: dict[int, list] = {p.pk: [] for p in properties}
     for asset in AmortizationAsset.objects.filter(property_id__in=assets_by_property):
@@ -1126,10 +1223,11 @@ def get_accounting_data(properties: list, year: int) -> dict:
 
     # ── 2033-B ────────────────────────────────────────────────────────────────
     form_2033b = {
-        "recettes": current.revenue_218 + current.other_income_209,
+        "recettes": current.revenue_218 + current.other_income_230,
         "production_vendue_218": current.revenue_218,
-        "autres_produits_209": current.other_income_209,
+        "autres_produits_230": current.other_income_230,
         "autres_charges_externes": current.external_charges_242,
+        "charges_afferentes": current.external_charges_242 - current.accounting_fees,
         "impots_taxes": current.taxes_244,
         "cfe": current.cfe_243,
         "amortization_total": current.depreciation_254,
@@ -1146,8 +1244,12 @@ def get_accounting_data(properties: list, year: int) -> dict:
         "cerfa_352": current.fiscal_result_352,
         "taxable_result": current.fiscal_result_352,
         "deficits_anterieurs": sum(current.prior_deficits_start.values(), ZERO),
-        "cerfa_360": current.prior_deficits_used_360,
+        "deficits_imputes": current.prior_deficits_used,
+        "case_352": current.case_5na,
+        "cerfa_354": current.case_5ny,
         "cerfa_370": current.fiscal_result_370,
+        "case_370": current.case_5na,
+        "cerfa_372": current.case_5ny,
         "by_line": agg_by_line,
         "per_prop": per_prop_summaries,
     }
@@ -1221,7 +1323,7 @@ def get_accounting_data(properties: list, year: int) -> dict:
         "deficit": current.case_5ny,
     }
 
-    # ── SUIV39C ───────────────────────────────────────────────────────────────
+    # ── État de suivi des amortissements différés (BOI-FORM-000038) ──────────
     form_suiv39c = {
         "rows": [
             {
@@ -1240,11 +1342,14 @@ def get_accounting_data(properties: list, year: int) -> dict:
 
     # ── 2042-C PRO ────────────────────────────────────────────────────────────
     form_2042c = {
+        "taxable_after_deficits": current.taxable_after_deficits,
+        "deficits_imputes": current.prior_deficits_used,
         "case_5na": current.case_5na,
         "case_5ny": current.case_5ny,
         "case_5cd": current.case_5cd,
         "deficit_carryforward": current.deficit_carryforward,
         "deficit_history": dict(current.deficits_end),
+        "deficits_start": sum(current.prior_deficits_start.values(), ZERO),
         "deficit_cases_list": [
             {"label": box, "origin_year": origin, "amount": amount}
             for box, origin, amount in current.deficit_cases
@@ -1327,7 +1432,7 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
     Return a data completeness checklist for LMNP réel properties.
 
     For each property, runs a series of checks on required data for the
-    LMNP fiscal declaration (liasse fiscale 2031 + 2033-A/B/C/D + SUIV39C).
+    LMNP fiscal declaration (liasse fiscale 2031 + 2033-A/B/C/D + état de suivi).
 
     Each check has a status:
       - "ok"      : data is present and complete
@@ -1341,7 +1446,12 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
       - "total_issues": total count of warning + missing checks across all properties
       - "overall_status": "ok" | "warning" | "incomplete"
     """
-    from property.models import AmortizationAsset, AmortizationSetup, PropertyLoan
+    from property.models import (
+        AmortizationAsset,
+        AmortizationSetup,
+        PropertyLedgerEntry,
+        PropertyLoan,
+    )
 
     def _check(
         check_id: str,
@@ -1446,6 +1556,20 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             cerfa_category=AmortizationAsset.CerfaCategory.TERRAINS,
         ).exists()
 
+        # --- Furniture expensed above the small equipment tolerance ---
+        large_furniture = (
+            PropertyLedgerEntry.objects.filter(
+                property=prop,
+                management_category=ManagementCategory.FURNITURES,
+                recurrence_type=PropertyLedgerEntry.RecurrenceType.NONE,
+                entry_date__gte=year_start,
+                entry_date__lte=year_end,
+                amount__gt=SMALL_EQUIPMENT_THRESHOLD,
+            )
+            .exclude(capitalized_as__isnull=False)
+            .count()
+        )
+
         # --- Acquisition value ---
         has_buying_value = (
             prop.buying_value is not None and prop.buying_value.amount > Decimal(0)
@@ -1538,6 +1662,31 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
                 "count": 1 if has_terrain_asset else 0,
                 "form_ref": "2033-C",
             },
+            {
+                "id": "small_equipment",
+                "label": _("Furniture expensed"),
+                "status": "warning" if large_furniture else "ok",
+                "detail": (
+                    ngettext(
+                        "%(count)d furniture entry above %(threshold)s € is "
+                        "expensed: an item above %(threshold)s € excl. VAT is "
+                        "an immobilisation, link it to one.",
+                        "%(count)d furniture entries above %(threshold)s € are "
+                        "expensed: an item above %(threshold)s € excl. VAT is "
+                        "an immobilisation, link them to one.",
+                        large_furniture,
+                    )
+                    % {
+                        "count": large_furniture,
+                        "threshold": SMALL_EQUIPMENT_THRESHOLD,
+                    }
+                    if large_furniture
+                    else _("No furniture above %(threshold)s € expensed.")
+                    % {"threshold": SMALL_EQUIPMENT_THRESHOLD}
+                ),
+                "count": large_furniture,
+                "form_ref": "2033-C",
+            },
         ]
 
         issue_count = sum(1 for c in checks if c["status"] in ("warning", "missing"))
@@ -1593,7 +1742,12 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             "name": "2033-C",
             "label": _("Immobilisations & amortissements"),
             "status": _form_status(
-                ["amortization_setup", "amortization_components", "terrain_asset"]
+                [
+                    "amortization_setup",
+                    "amortization_components",
+                    "terrain_asset",
+                    "small_equipment",
+                ]
             ),
             "required": True,
         },
@@ -1601,13 +1755,13 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
             "id": "2033d",
             "name": "2033-D",
             "label": _("Déficits reportables"),
-            "status": "auto",
-            "required": True,
+            "status": "na",
+            "required": False,
         },
         {
             "id": "suiv39c",
-            "name": "SUIV39C",
-            "label": _("Amortissements différés art. 39C"),
+            "name": _("État de suivi"),
+            "label": _("Amortissements différés art. 39 C (BOI-FORM-000038)"),
             "status": _form_status(["amortization_setup"]),
             "required": True,
         },
@@ -1664,6 +1818,110 @@ def get_lmnp_checklist(properties: list, year: int) -> dict:
     return {
         "properties": prop_results,
         "forms": forms,
+        "notices": get_lmnp_notices(properties, year),
+        "filing_deadline": filing_deadline(year),
         "total_issues": total_issues,
         "overall_status": overall_status,
+    }
+
+
+def get_lmnp_notices(properties: list, year: int) -> list[dict]:
+    """Points of the return of *year* that Glad does not handle, each with
+    its source: what the user has to check or declare by hand."""
+    notices = [
+        {
+            "id": "payment_basis",
+            "level": "info",
+            "message": _(
+                "Entries count at their payment date. The réel regime taxes "
+                "the income earned and the expenses incurred in the year: "
+                "opt for the super-simplified accounting and record at the "
+                "closing the rents due and the expenses owed for the year."
+            ),
+            "sources": [("cgi_38_2bis", ""), ("cgi_302_septies", "")],
+        }
+    ]
+    rents = sum(
+        (get_property_year_lines(prop.pk, year)["recettes"] for prop in properties),
+        ZERO,
+    )
+    if rents > LMP_REVENUE_THRESHOLD:
+        notices.append(
+            {
+                "id": "lmp",
+                "level": "warning",
+                "message": _(
+                    "Rents of %(rents)s € exceed %(threshold)s €: the activity "
+                    "is professional (LMP) if they also exceed the other earned "
+                    "income of the household. Glad only handles the LMNP status."
+                )
+                % {"rents": rents, "threshold": LMP_REVENUE_THRESHOLD},
+                "sources": [("cgi_155", "IV"), ("boi_champ_40_10", "")],
+            }
+        )
+    owners = {
+        frozenset(prop.ownerships.values_list("user_id", "share", "right"))
+        for prop in properties
+    }
+    if len(owners) > 1 or any(len(owned) > 1 for owned in owners):
+        notices.append(
+            {
+                "id": "owners",
+                "level": "warning",
+                "message": _(
+                    "The properties are not all held by one person: Glad "
+                    "computes one activity for the whole household, each owner "
+                    "declares their share of it."
+                ),
+                "sources": [],
+            }
+        )
+    fee_option = _fee_option_notice(properties)
+    if fee_option is not None:
+        notices.append(fee_option)
+    for prop in properties:
+        if prop.selling_date is not None and prop.selling_date.year == year:
+            notices.append(
+                {
+                    "id": f"sold:{prop.pk}",
+                    "level": "warning",
+                    "message": _(
+                        "%(name)s was sold in %(year)d: tick box 5CF, fill the "
+                        "disposals of the 2033-C by hand, and declare the "
+                        "capital gain with the amortization deducted added back."
+                    )
+                    % {"name": prop.name, "year": year},
+                    "sources": [("brochure_ir", "p. 173"), ("cgi_150vb", "III")],
+                }
+            )
+    return notices
+
+
+def _fee_option_notice(properties: list) -> dict | None:
+    """A warning when the properties with acquisition fees do not all
+    capitalise them, or all leave them out: the option covers the whole
+    activity (BOI-BIC-CHG-20-20-10 § 170)."""
+    from property.models import AmortizationSetup
+
+    names: dict[bool, list[str]] = {True: [], False: []}
+    for setup in AmortizationSetup.objects.filter(
+        property__in=properties
+    ).select_related("property"):
+        if setup.property.acquisition_fees:
+            names[setup.capitalizes_fees].append(setup.property.name)
+    if not (names[True] and names[False]):
+        return None
+    return {
+        "id": "fee_option",
+        "level": "warning",
+        "message": _(
+            "The acquisition fees are capitalised for %(capitalised)s but not "
+            "for %(others)s, while one option covers the whole activity. "
+            "Correcting a return already filed takes an amended return."
+        )
+        % {
+            "capitalised": ", ".join(sorted(names[True])),
+            "others": ", ".join(sorted(names[False])),
+        },
+        "sources": [("boi_chg_20_20_10", "§ 170")],
     }

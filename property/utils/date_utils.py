@@ -55,9 +55,10 @@ def days360(start: datetime.date, end: datetime.date) -> int:
     """Return the number of days between two dates on a 30/360 basis.
 
     This mirrors the spreadsheet ``DAYS360(start, end)`` function with its default
-    US (NASD) method, the convention used by French accountants for the first-year
-    prorata temporis of linear amortization: every month counts 30 days and a full
-    year counts 360 days.
+    US (NASD) method, the first-year prorata of the reference LMNP workbook: every
+    month counts 30 days and a full year counts 360 days. Glad counts real days
+    (BOI-BIC-AMT-20-10 § 240) and keeps this basis only for the first years
+    already declared with it (``AmortizationAsset.prorata_360``).
 
     Rules (US/NASD method):
       - a start date on the last day of February is moved to the 30th;

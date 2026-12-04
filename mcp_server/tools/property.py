@@ -166,9 +166,11 @@ def get_property_ledger(
 @glad_tool()
 def get_lmnp_summary(property_id: int, year: int) -> dict:
     """LMNP (furnished rental, réel regime) tax figures of a property for a
-    year: income, deductible expenses, depreciation, taxable result, deferred
-    depreciation and the cerfa boxes, plus the completeness checklist of the
-    tax return."""
+    year, computed as if it were the only one: income, deductible expenses,
+    depreciation, taxable result, deferred depreciation and the cerfa boxes.
+    An estimate: the return covers every LMNP property together, which share
+    the art. 39 C cap and the deficits. Also the completeness checklist of
+    the return, with the filing deadline and the points to handle by hand."""
     prop = Property.objects.get(pk=property_id)
     if prop.tax_regime != Property.TaxRegime.LMNP_REEL:
         raise ToolInputError("This property is not under the LMNP réel regime.")

@@ -608,14 +608,15 @@ class Property(BaseModel):
         return self.buying_date
 
     @property
-    def acquisition_fees_capitalizable(self) -> bool:
-        """Whether the acquisition fees can be added to the depreciable value:
-        only when the property was bought in the year the LMNP activity
-        started (same rule as the reference workbook); otherwise they are
-        lost."""
-        return (
-            self.lmnp_start_date is None
-            or self.lmnp_start_date.year == self.buying_date.year
+    def acquisition_fees(self) -> Decimal:
+        """Notary, agency and other acquisition fees (not the loan fees)."""
+        return sum(
+            (
+                fee.amount
+                for fee in (self.notary_fees, self.agency_fees, self.other_fees)
+                if fee is not None
+            ),
+            Decimal(0),
         )
 
     @property
@@ -880,7 +881,9 @@ class AmortizationSetup(BaseModel):
         default=Decimal("15.00"),
         verbose_name=_("Land percentage (%)"),
         help_text=_(
-            "Non-depreciable land share as a percentage of total value. Default: 15 %."
+            "Non-depreciable land share, as a percentage of the value. No text sets "
+            "it: take the land value given in the deed, an expert valuation or "
+            "comparable sales, and keep the evidence."
         ),
     )
     service_date = models.DateField(
@@ -917,20 +920,64 @@ class AmortizationSetup(BaseModel):
         land_percentage: Decimal = Decimal("15.00"),
         service_date: datetime.date | None = None,
     ) -> list[AmortizationAsset]:
-        """Create or update the setup of *prop*, valued at its purchase price
-        plus *extra_amount* (capitalised acquisition fees), then recreate its
-        standard components (see ``initialize_components``)."""
-        total_value = Money(prop.buying_value.amount + extra_amount, prop.currency)
+        """Create or update the setup of *prop* (see ``record``), then recreate
+        its standard components (see ``initialize_components``)."""
         with transaction.atomic():
-            setup, _created = cls.objects.update_or_create(
-                property=prop,
-                defaults={
-                    "total_value": total_value,
-                    "land_percentage": land_percentage,
-                    "service_date": service_date,
-                },
+            setup = cls.record(
+                prop,
+                extra_amount=extra_amount,
+                land_percentage=land_percentage,
+                service_date=service_date,
             )
             return setup.initialize_components()
+
+    @classmethod
+    def record(
+        cls,
+        prop: Property,
+        *,
+        extra_amount: Decimal = Decimal(0),
+        land_percentage: Decimal = Decimal("15.00"),
+        service_date: datetime.date | None = None,
+    ) -> AmortizationSetup:
+        """Create or update the setup of *prop*, valued at its purchase price
+        plus *extra_amount* (capitalised acquisition fees), and leave its
+        components as they are: for components entered by hand."""
+        setup, _created = cls.objects.update_or_create(
+            property=prop,
+            defaults={
+                "total_value": Money(
+                    prop.buying_value.amount + extra_amount, prop.currency
+                ),
+                "land_percentage": land_percentage,
+                "service_date": service_date,
+            },
+        )
+        return setup
+
+    @classmethod
+    def activity_capitalizes_fees(cls, exclude: Property | None = None) -> bool | None:
+        """The acquisition-fee option of the LMNP activity, from the setups of
+        its properties that have fees: capitalised (True) or expensed (False).
+        The option covers every property of the activity
+        (BOI-BIC-CHG-20-20-10 § 170). None when no property has chosen yet,
+        or when they disagree."""
+        setups = cls.objects.filter(
+            property__tax_regime=Property.TaxRegime.LMNP_REEL
+        ).select_related("property")
+        if exclude is not None:
+            setups = setups.exclude(property=exclude)
+        options = {
+            setup.capitalizes_fees
+            for setup in setups
+            if setup.property.acquisition_fees
+        }
+        return options.pop() if len(options) == 1 else None
+
+    @builtins.property
+    def capitalizes_fees(self) -> bool:
+        """Whether acquisition fees were added to the value to depreciate."""
+        return self.extra_amount > 0
 
     @builtins.property
     def extra_amount(self) -> Decimal:
@@ -949,15 +996,20 @@ class AmortizationSetup(BaseModel):
         - Amortization starts when the property is owned, part of the LMNP
           activity and in service: ``components_start_date``.
 
-        Existing initial components are deleted before new ones are created.
+        Existing initial components are deleted before new ones are created;
+        when their first year is unchanged, the new ones keep its prorata.
         """
-        AmortizationAsset.objects.filter(
+        beginning_date = self.components_start_date
+        existing = AmortizationAsset.objects.filter(
             property=self.property, is_initial_component=True
-        ).delete()
+        )
+        prorata_360 = existing.filter(
+            prorata_360=True, beginning_date__year=beginning_date.year
+        ).exists()
+        existing.delete()
 
         currency = str(self.total_value.currency)
         total = self.total_value.amount
-        beginning_date = self.components_start_date
         cents = Decimal("0.01")
 
         land_share = self.land_percentage / Decimal(100)
@@ -982,6 +1034,7 @@ class AmortizationSetup(BaseModel):
                 duration_years=comp["duration"],
                 is_initial_component=True,
                 cerfa_category=comp["cerfa_category"],
+                prorata_360=prorata_360,
             )
             asset.save()
             created.append(asset)
@@ -997,8 +1050,8 @@ class AmortizationAsset(BaseModel):
     Additional items (e.g. new appliances or renovation) can be added manually
     (``is_initial_component=False``).
 
-    Amortization is linear with prorata temporis in the first and last year
-    (month-based, standard LMNP practice).
+    Amortization is linear, with a prorata temporis counted in days in the
+    first year and the remainder in the last one.
     """
 
     class Meta:
@@ -1071,6 +1124,15 @@ class AmortizationAsset(BaseModel):
         verbose_name=_("Notes"),
         help_text=_("Optional free-text notes about this asset."),
     )
+    prorata_360 = models.BooleanField(
+        default=False,
+        verbose_name=_("First-year prorata on a 30/360 basis"),
+        help_text=_(
+            "Set on the assets whose first year was declared with the former "
+            "30/360 prorata, so that the filed figures and their carryforwards "
+            "do not change."
+        ),
+    )
     source_transactions = models.ManyToManyField(
         "property.PropertyLedgerEntry",
         blank=True,
@@ -1137,9 +1199,12 @@ class AmortizationAsset(BaseModel):
     def get_annual_amortization(self, year: int) -> Decimal:
         """Return the linear amortization dotation (2033-C line 572) for a year.
 
-        Formula, identical to the reference LMNP workbook:
-          - first year:  ``value / (duration × 360) × DAYS360(start, 31/12)``
-            (prorata temporis on a 30/360 basis);
+        Formula:
+          - first year:  ``value / duration × days in service / days of the
+            year``, counted from the date of entry into service to 31/12
+            included (BOI-BIC-AMT-20-10 § 240); ``prorata_360`` keeps the
+            30/360 basis of the reference workbook, ``DAYS360(start, 31/12) /
+            360``, for a first year already declared with it;
           - full years:  ``value / duration``;
           - last year:   ``value − Σ previous dotations`` (the remainder, so that
             the dotations add up exactly to the depreciable base).
@@ -1166,10 +1231,18 @@ class AmortizationAsset(BaseModel):
             return max(Decimal(0), base - already_amortized).quantize(cents)
 
         if year == start_year:
-            days = days360(self.beginning_date, datetime.date(start_year, 12, 31))
-            return (annual * Decimal(days) / Decimal(360)).quantize(cents)
+            return (annual * self._first_year_share()).quantize(cents)
 
         return annual.quantize(cents)
+
+    def _first_year_share(self) -> Decimal:
+        """Share of the first year the asset is in service."""
+        start = self.beginning_date
+        year_end = datetime.date(start.year, 12, 31)
+        if self.prorata_360:
+            return Decimal(days360(start, year_end)) / Decimal(360)
+        days_in_year = (year_end - datetime.date(start.year, 1, 1)).days + 1
+        return Decimal((year_end - start).days + 1) / Decimal(days_in_year)
 
     def cumulative_amortization(self, up_to_year: int) -> Decimal:
         """Return the sum of all annual amortizations from acquisition year to *up_to_year* (inclusive)."""

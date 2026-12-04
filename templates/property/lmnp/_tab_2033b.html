@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# 2033-B — Compte de résultat simplifié                                 #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -15,8 +16,8 @@
 
       {# — Production vendue — Services — #}
       <tr role="button" data-bs-toggle="collapse" data-bs-target="#b-recettes" aria-expanded="false" style="cursor:pointer;">
-        <td>Production vendue — Services <span class="d-inline-flex" style="font-size:.7rem;transition:transform .2s;">{% icon "chevron-right" "text-body-secondary ms-1" %}</span></td>
-        <td class="text-end fw-semibold text-success">{{ accounting.form_2033b.recettes|floatformat:0 }} €</td>
+        <td>Production vendue — Services <code class="small">218</code> <span class="d-inline-flex" style="font-size:.7rem;transition:transform .2s;">{% icon "chevron-right" "text-body-secondary ms-1" %}</span></td>
+        <td class="text-end fw-semibold text-success">{{ accounting.form_2033b.production_vendue_218|floatformat:0 }} €</td>
       </tr>
       <tr class="collapse" id="b-recettes">
         <td colspan="2" class="p-0 ps-4">
@@ -30,15 +31,22 @@
               </tr>
               {% endif %}
               {% for cat in p.summary.by_line_categories.recettes %}
+              {% if cat.key != "other_income" %}
               <tr class="small">
                 <td class="ps-3 {% if not cat.amount %}text-body-tertiary{% else %}text-body-secondary{% endif %}">{{ cat.label }}</td>
                 <td class="text-end {% if cat.amount %}text-success{% else %}text-body-tertiary{% endif %}">{{ cat.amount|floatformat:0 }} €</td>
               </tr>
+              {% endif %}
               {% endfor %}
               {% endfor %}
             </tbody>
           </table>
         </td>
+      </tr>
+
+      <tr>
+        <td>Autres produits <code class="small">230</code></td>
+        <td class="text-end {% if accounting.form_2033b.autres_produits_230 %}text-success{% else %}text-body-secondary{% endif %}">{{ accounting.form_2033b.autres_produits_230|default:0|floatformat:0 }} €</td>
       </tr>
 
       <tr class="cerfa-section-header">
@@ -165,10 +173,10 @@
       {# — Bénéfices ou pertes (310) — #}
       {% if accounting.form_2033b.per_prop|length > 1 %}
       <tr class="table-light fw-semibold" role="button" data-bs-toggle="collapse" data-bs-target="#b-310" aria-expanded="false" style="cursor:pointer;">
-        <td>2 - Bénéfices ou pertes — Produits (I+III+IV) – Charges (II+V+VI+VII)"<span class="d-inline-flex" style="font-size:.7rem;transition:transform .2s;">{% icon "chevron-right" "text-body-secondary ms-1" %}</span></td>
+        <td>2 - Bénéfices ou pertes — Produits (I+III+IV) – Charges (II+V+VI+VII)<span class="d-inline-flex" style="font-size:.7rem;transition:transform .2s;">{% icon "chevron-right" "text-body-secondary ms-1" %}</span></td>
       {% else %}
       <tr class="table-light fw-semibold">
-        <td>2 - Bénéfices ou pertes — Produits (I+III+IV) – Charges (II+V+VI+VII)"</td>
+        <td>2 - Bénéfices ou pertes — Produits (I+III+IV) – Charges (II+V+VI+VII)</td>
       {% endif %}
         <td class="text-end {% if accounting.form_2033b.cerfa_310 >= 0 %}text-success{% else %}text-danger{% endif %}">{{ accounting.form_2033b.cerfa_310|floatformat:0 }} €</td>
       </tr>
@@ -196,11 +204,11 @@
   <div class="alert alert-info py-2 small">
     {% icon "info" "me-1" %}
     <strong>Plafond d'amortissement déductible (art. 39 C CGI)</strong> =
-    produits − charges afférentes au bien (hors frais de comptabilité) − impôts − intérêts =
+    loyers (218) − charges afférentes aux biens (hors frais de comptabilité) − impôts − intérêts =
     <strong>{{ b.plafond_39c|floatformat:0 }} €</strong>.
     Dotation de l'exercice {{ b.amortization_total|floatformat:0 }} € → déduite {{ b.amortization_deductible|floatformat:0 }} €,
-    différée {{ b.cerfa_318|floatformat:0 }} € (reportable sans limite de durée, voir SUIV39C).
-    Source : BOI-BIC-AMT-20-40-10-20 § 40 à 70.
+    différée {{ b.cerfa_318|floatformat:0 }} € (reportable sans limite de durée, voir l'état de suivi).
+    Sources : {% source "cgi_39c" "II 2" %}, {% source "boi_amt_20_40_10_20" "§ 40-100" %}.
   </div>
   <table class="table table-sm table-hover">
     <tbody>
@@ -224,25 +232,39 @@
       </tr>
       <tr>
         <td>Amortissements différés antérieurs imputés (art. 39 C) <code class="small">350</code>
-          <span class="text-body-secondary small">= min(stock différé {{ b.deferred_prior|floatformat:0 }} €, bénéfice avant imputation)</span></td>
+          <span class="text-body-secondary small">= min(stock différé {{ b.deferred_prior|floatformat:0 }} €, plafond − amortissement déduit) ({% source "cgi_39c" "II 3" %})</span></td>
         <td class="text-end {% if b.cerfa_350 %}text-success fw-semibold{% else %}text-body-secondary{% endif %}">{{ b.cerfa_350|floatformat:0 }} €</td>
       </tr>
 
       <tr class="table-warning fw-semibold">
-        <td>1. Résultat fiscal avant imputation des déficits antérieurs <code class="small">352</code>
-          <span class="text-body-secondary small">= 310 + 318 − 350 →
-            {% if b.cerfa_352 >= 0 %}bénéfice{% else %}déficit{% endif %}</span></td>
-        <td class="text-end {% if b.cerfa_352 >= 0 %}text-success{% else %}text-danger{% endif %}">{{ b.cerfa_352|floatformat:0 }} €</td>
+        <td>Résultat fiscal avant imputation des déficits antérieurs
+          <span class="text-body-secondary small">= 310 + 318 − 350</span></td>
+        <td></td>
       </tr>
       <tr>
-        <td>Déficits antérieurs reportables <code class="small">360</code>
-          <span class="text-body-secondary small">disponibles {{ b.deficits_anterieurs|floatformat:0 }} € — dont imputés sur le résultat</span></td>
-        <td class="text-end {% if b.cerfa_360 %}text-success fw-semibold{% else %}text-body-secondary{% endif %}">{{ b.cerfa_360|floatformat:0 }} €</td>
+        <td class="ps-4">Bénéfice <code class="small">352</code></td>
+        <td class="text-end text-success">{% if b.cerfa_352 >= 0 %}{{ b.cerfa_352|floatformat:0 }} €{% endif %}</td>
+      </tr>
+      <tr>
+        <td class="ps-4">Déficit <code class="small">354</code></td>
+        <td class="text-end text-danger">{% if b.cerfa_354 %}{{ b.cerfa_354|floatformat:0 }} €{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Déficits antérieurs reportables imputés <code class="small">360</code>
+          <span class="text-body-secondary small">réservé aux sociétés à l'impôt sur les sociétés : à laisser vide, l'administration impute les déficits LMNP sur la 2042-C PRO (cases 5GA à 5GJ)</span></td>
+        <td class="text-end text-body-secondary">—</td>
       </tr>
       <tr class="table-primary fw-bold">
-        <td>2. Résultat fiscal après imputation des déficits <code class="small">370</code>
-          <span class="text-body-secondary small fw-normal">→ 2031 et 2042-C PRO ({% if b.cerfa_370 >= 0 %}5NA{% else %}5NY{% endif %})</span></td>
-        <td class="text-end fs-5 {% if b.cerfa_370 >= 0 %}text-success{% else %}text-danger{% endif %}">{{ b.cerfa_370|floatformat:0 }} €</td>
+        <td>Résultat fiscal après imputation des déficits <span class="text-body-secondary small fw-normal">= 352 / 354 → 2031 et 2042-C PRO</span></td>
+        <td></td>
+      </tr>
+      <tr class="table-primary">
+        <td class="ps-4">Bénéfice <code class="small">370</code> <span class="text-body-secondary small">→ 5NA</span></td>
+        <td class="text-end fs-5 text-success">{% if b.cerfa_370 >= 0 %}{{ b.cerfa_370|floatformat:0 }} €{% endif %}</td>
+      </tr>
+      <tr class="table-primary">
+        <td class="ps-4">Déficit <code class="small">372</code> <span class="text-body-secondary small">→ 5NY</span></td>
+        <td class="text-end fs-5 text-danger">{% if b.cerfa_372 %}{{ b.cerfa_372|floatformat:0 }} €{% endif %}</td>
       </tr>
     </tbody>
   </table>

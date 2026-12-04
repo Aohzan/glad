@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% load lmnp_sources %}
+
+{% block title %}LMNP réel — Règles et sources{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" style="max-width: 70rem;">
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <h1 class="h4 mb-0">{% icon "book-open" "me-2" %}LMNP réel — Règles et sources</h1>
+    <a class="btn btn-outline-secondary btn-sm ms-auto" href="{% url 'property:lmnp_accounting' %}">
+      {% icon "calculator" "me-1" %}Retour à la comptabilité
+    </a>
+  </div>
+
+  <div class="alert alert-info small">
+    {% icon "info" "me-1" %}
+    Chaque règle appliquée par Glad, avec le texte qui la fixe : article du Code général des impôts (CGI),
+    commentaire du BOFiP (§ = paragraphe) ou formulaire officiel. Les points que Glad ne traite pas sont signalés par
+    la checklist de la comptabilité. En cas de doute, la doctrine en vigueur et votre expert-comptable priment.
+  </div>
+
+  {# ── 1. Activité ─────────────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">1. L'activité</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>Le statut est professionnel (LMP) quand les loyers dépassent 23 000 € <em>et</em> les autres revenus
+          d'activité du foyer. Glad ne traite que le statut non professionnel (LMNP).</td>
+        <td class="text-nowrap small">{% source "cgi_155" "IV" %}<br>{% source "boi_champ_40_10" %}</td>
+      </tr>
+      <tr>
+        <td>Les biens loués en meublé forment une seule activité : le plafond de l'amortissement, les
+          amortissements différés et les déficits se calculent sur l'ensemble des biens. Un bien vendu est déclaré
+          l'année de sa cession (case 5CF de la 2042-C PRO).</td>
+        <td class="text-nowrap small">{% source "boi_amt_20_40_10_20" "§ 100" %}<br>{% source "brochure_ir" "p. 173" %}</td>
+      </tr>
+      <tr>
+        <td>Les écritures sont prises à leur date de paiement. Le régime réel retient les produits acquis et les
+          charges engagées dans l'année : sans comptabilité d'engagement, optez pour la comptabilité super-simplifiée et
+          enregistrez à la clôture les loyers dus et les charges restant à payer.</td>
+        <td class="text-nowrap small">{% source "cgi_38_2bis" %}<br>{% source "cgi_302_septies" %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# ── 2. Immobilisations ──────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">2. Immobilisations et amortissements (2033-C)</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>Frais d'acquisition (notaire, agence, autres frais) : ajoutés à la valeur amortie, ou déduits en charges
+          la première année. Le choix est irrévocable et vaut pour tous les biens de l'activité.</td>
+        <td class="text-nowrap small">{% source "boi_chg_20_20_10" "§ 140-170" %}</td>
+      </tr>
+      <tr>
+        <td>Frais d'emprunt (dossier, garantie) : déduits l'année du paiement, jamais amortis avec le bien.</td>
+        <td class="text-nowrap small">{% source "boi_chg_20_30_40" %}</td>
+      </tr>
+      <tr>
+        <td>Part du terrain : non amortissable. Aucun texte ne fixe de forfait ; elle se justifie par l'acte, une
+          expertise ou des ventes comparables, et Glad la demande à l'initialisation.</td>
+        <td class="text-nowrap small">{% source "boi_champ_40_20" "§ 58" %}</td>
+      </tr>
+      <tr>
+        <td>Composants par défaut (gros œuvre 70 ans, électricité 30 ans, étanchéité et toiture 25 ans, agencements
+          12 ans) : une pratique courante, pas un barème, à adapter au bien.</td>
+        <td class="text-nowrap small">{% source "boi_amt_10_40_10" "§ 80, 130, 240" %}</td>
+      </tr>
+      <tr>
+        <td>Point de départ : la mise en service du bien (date de début d'activité, ou première mise en location si
+          elle est postérieure).</td>
+        <td class="text-nowrap small">{% source "boi_amt_20_10" "§ 120" %}</td>
+      </tr>
+      <tr>
+        <td>Première année : prorata en jours réels jusqu'au 31 décembre. Dernière année : le reliquat, pour que le
+          cumul égale la valeur amortie.</td>
+        <td class="text-nowrap small">{% source "boi_amt_20_10" "§ 210, 240" %}</td>
+      </tr>
+      <tr>
+        <td>Mobilier et petit équipement : passés en charges jusqu'à 500 € HT par élément, immobilisés au-delà ; la
+          tolérance ne couvre pas l'équipement initial.</td>
+        <td class="text-nowrap small">{% source "boi_chg_20_30_10" %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# ── 3. Plafond 39 C ─────────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">3. Plafond de l'amortissement (2033-B, lignes 318 et 350)</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>L'amortissement n'est déductible qu'à hauteur des loyers diminués des autres charges afférentes aux biens
+          (frais de comptabilité exclus) : il ne peut ni créer ni augmenter un déficit. L'excédent est réintégré en
+          ligne 318.</td>
+        <td class="text-nowrap small">{% source "cgi_39c" "II 2" %}<br>{% source "boi_amt_20_40_10_20" "§ 40-100" %}</td>
+      </tr>
+      <tr>
+        <td>Les amortissements différés se reportent sans limite de durée et se déduisent en ligne 350 dans la marge
+          que laisse le plafond les années suivantes.</td>
+        <td class="text-nowrap small">{% source "cgi_39c" "II 3" %}<br>{% source "boi_amt_20_40_10_40" "§ 50" %}</td>
+      </tr>
+      <tr>
+        <td>Un état de suivi de ces amortissements est joint à la déclaration.</td>
+        <td class="text-nowrap small">{% source "boi_amt_20_40_10_40" "§ 1" %}<br>{% source "boi_form_38" %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# ── 4. Déficits ─────────────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">4. Déficits</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>Un déficit LMNP ne s'impute que sur les revenus LMNP des dix années suivantes, jamais sur le revenu
+          global.</td>
+        <td class="text-nowrap small">{% source "cgi_156" "I 1° ter" %}<br>{% source "boi_champ_40_20" "§ 240-250" %}</td>
+      </tr>
+      <tr>
+        <td>Le résultat se déclare avant imputation (5NA ou 5NY) ; les déficits non encore déduits vont en 5GA à 5GJ,
+          et l'administration les impute. Les lignes 360 du 2033-B et le cadre II du 2033-D concernent les sociétés
+          à l'impôt sur les sociétés : vides pour un LMNP.</td>
+        <td class="text-nowrap small">{% source "brochure_ir" "p. 173-174" %}<br>{% source "notice_2033" %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# ── 5. Déclaration ──────────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">5. Déclaration</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>La liasse (2031 et 2033-A à D) se dépose en ligne au plus tard le 2<sup>e</sup> jour ouvré suivant le
+          1<sup>er</sup> mai, plus 15 jours : le {{ deadline|date:"DATE_FORMAT" }} pour l'exercice {{ fiscal_year }}.</td>
+        <td class="text-nowrap small">{% source "notice_2033" %}<br>{% source "form_2031" %}<br>{% source "form_2033" %}</td>
+      </tr>
+      <tr>
+        <td>Le résultat est reporté sur la 2042-C PRO : 5NA (bénéfice) ou 5NY (déficit), 5CD seulement si l'exercice
+          dure moins de 12 mois.</td>
+        <td class="text-nowrap small">{% source "brochure_ir" "p. 173-174" %}</td>
+      </tr>
+      <tr>
+        <td>Depuis les revenus 2023, plus de majoration de 25 % sans adhésion à un organisme de gestion agréé ; la
+          réduction d'impôt pour frais de comptabilité est supprimée depuis les revenus 2025, ces frais restent
+          déductibles.</td>
+        <td class="text-nowrap small">{% source "cgi_158_7" %}<br>{% source "actu_2025_63" %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# ── 6. Cession ──────────────────────────────────────────────────────── #}
+  <h2 class="h5 mt-4">6. Cession</h2>
+  <table class="table table-sm align-middle">
+    <tbody>
+      <tr>
+        <td>La plus-value suit le régime des particuliers ; pour les cessions depuis le 15 février 2025, les
+          amortissements déduits sont réintégrés en diminuant le prix d'acquisition.</td>
+        <td class="text-nowrap small">{% source "cgi_150vb" "III" %}</td>
+      </tr>
+      <tr>
+        <td>En discussion pour les revenus 2027, non adopté : plafonnement de l'amortissement et fin du report des
+          amortissements différés (PLF 2027, art. 7).</td>
+        <td class="text-nowrap small text-body-secondary">—</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

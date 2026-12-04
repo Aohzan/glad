@@ -14,6 +14,7 @@ from property.models import (
     PropertyLoan,
     PropertyLoanAmortizationEntry,
 )
+from property.services.lmnp_rules import filing_deadline
 from property.services.tax_lmnp import get_lmnp_checklist
 
 # ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -406,10 +407,10 @@ class TestChecklistForms:
         assert "2033f" in form_ids
         assert "2033g" in form_ids
 
-    def test_2033d_is_auto(self, lmnp_property):
+    def test_2033d_is_filed_empty(self, lmnp_property):
         result = get_lmnp_checklist([lmnp_property], 2024)
         form_2033d = next(f for f in result["forms"] if f["id"] == "2033d")
-        assert form_2033d["status"] == "auto"
+        assert form_2033d["required"] is False
 
     def test_optional_forms_are_na(self, lmnp_property):
         result = get_lmnp_checklist([lmnp_property], 2024)
@@ -538,3 +539,65 @@ class TestChecklistRecurringEntries:
             c for c in result["properties"][0]["checks"] if c["id"] == "revenues"
         )
         assert check["status"] == "missing"
+
+
+# ─── Furniture, notices and deadline ─────────────────────────────────────────
+
+
+@pytest.mark.django_db
+class TestNotices:
+    def _ids(self, properties, year=2024):
+        return [n["id"] for n in get_lmnp_checklist(properties, year)["notices"]]
+
+    def test_the_payment_basis_is_always_explained(self, lmnp_property):
+        assert self._ids([lmnp_property]) == ["payment_basis"]
+
+    def test_rents_above_the_lmp_threshold(self, lmnp_property):
+        _add_entry(lmnp_property, "rent_collected", amount=23_500)
+        assert "lmp" in self._ids([lmnp_property])
+
+    def test_a_sold_property(self, lmnp_property):
+        lmnp_property.selling_date = datetime.date(2024, 9, 1)
+        lmnp_property.save()
+        assert f"sold:{lmnp_property.pk}" in self._ids([lmnp_property])
+        assert f"sold:{lmnp_property.pk}" not in self._ids([lmnp_property], 2023)
+
+    def test_properties_of_different_owners(self, lmnp_property, django_user_model):
+        from base.models import Ownership
+
+        other = Property.objects.create(
+            name="Other",
+            property_type=Property.APARTMENT,
+            buying_value=Money(100_000, "EUR"),
+            buying_date=datetime.date(2020, 1, 1),
+            tax_regime=Property.TaxRegime.LMNP_REEL,
+        )
+        assert "owners" not in self._ids([lmnp_property, other])
+        Ownership.objects.create(
+            asset=other, user=django_user_model.objects.create(username="b")
+        )
+        assert "owners" in self._ids([lmnp_property, other])
+
+    def test_furniture_above_500_euros_expensed(self, lmnp_property):
+        _add_entry(lmnp_property, "furnitures", amount=450)
+        _add_entry(lmnp_property, "furnitures", amount=900)
+        result = get_lmnp_checklist([lmnp_property], 2024)
+        check = next(
+            c for c in result["properties"][0]["checks"] if c["id"] == "small_equipment"
+        )
+        assert check["status"] == "warning"
+        assert check["count"] == 1
+
+
+@pytest.mark.parametrize(
+    ("fiscal_year", "deadline"),
+    [
+        (2023, datetime.date(2024, 5, 18)),
+        (2024, datetime.date(2025, 5, 20)),
+        (2025, datetime.date(2026, 5, 20)),
+        (2026, datetime.date(2027, 5, 19)),
+    ],
+)
+def test_filing_deadline(fiscal_year, deadline):
+    """Second working day after 1 May, plus 15 days online."""
+    assert filing_deadline(fiscal_year) == deadline

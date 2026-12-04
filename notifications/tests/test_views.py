@@ -117,7 +117,7 @@ def test_settings_page_lists_types_and_hides_the_url(user_client, user):
     assert "secret-topic" not in content
     assert "ntfy://…" in content
     assert 'name="stale_data-days"' in content
-    assert 'name="lmnp_return-deadline"' in content
+    assert 'name="income_tax_return-deadline"' in content
     assert 'name="stale_data-channels"' in content
     # Every type is enabled by default, without a stored preference.
     assert 'name="app_release-enabled" id="app_release-enabled" checked' in content
@@ -135,7 +135,6 @@ def test_save_preferences(user_client, user, admin_user):
             "stale_data-days": "45",
             "stale_data-long_days": "365",
             "stale_data-channels": [str(phone.pk), str(foreign.pk), "x"],
-            "lmnp_return-deadline": "05-19",
             "lmnp_return-days_before": "30",
             "income_tax_return-opening": "04-10",
             "income_tax_return-deadline": "06-04",

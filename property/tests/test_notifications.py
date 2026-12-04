@@ -9,7 +9,7 @@ from moneyed import Money
 from property import notifications
 from property.models import LmnpDeclarationSnapshot, Property, PropertyLedgerEntry
 
-LMNP = {"deadline": "05-20", "days_before": 30}
+LMNP = {"days_before": 30}
 
 
 @pytest.fixture
@@ -52,7 +52,7 @@ def test_lmnp_return_in_its_window(lmnp_property):
     ):
         (event,) = notifications._lmnp_return(LMNP, datetime.date(2027, 5, 1))
     assert event.key == "2026"
-    assert event.title == "LMNP tax return for 2026 due on May 20, 2027"
+    assert event.title == "LMNP tax return for 2026 due on May 19, 2027"
     assert "The checklist reports 2 issues." in event.body
     assert "not frozen yet" in event.body
     assert event.url == "/property/lmnp_accounting/?year=2026"
@@ -66,14 +66,14 @@ def test_lmnp_return_with_a_frozen_declaration(lmnp_property):
     with patch.object(
         notifications, "get_lmnp_checklist", return_value={"total_issues": 0}
     ):
-        (event,) = notifications._lmnp_return(LMNP, datetime.date(2027, 5, 19))
-    assert event.body == "On May 20, 2027 (in 1 day)"
+        (event,) = notifications._lmnp_return(LMNP, datetime.date(2027, 5, 18))
+    assert event.body == "On May 19, 2027 (in 1 day)"
 
 
 @pytest.mark.django_db
 def test_lmnp_return_outside_its_window(lmnp_property):
     assert list(notifications._lmnp_return(LMNP, datetime.date(2027, 4, 1))) == []
-    assert list(notifications._lmnp_return(LMNP, datetime.date(2027, 5, 21))) == []
+    assert list(notifications._lmnp_return(LMNP, datetime.date(2027, 5, 20))) == []
 
 
 @pytest.mark.django_db

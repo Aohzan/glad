@@ -1,4 +1,4 @@
-{% load i18n format_money %}
+{% load i18n format_money lmnp_sources %}
 
 {# ── Initialisation block (shown only when no assets exist) ───────────────── #}
 {% if not has_assets %}
@@ -34,7 +34,7 @@
             {{ amortization_init_form.land_percentage }}
             <span class="input-group-text">%</span>
           </div>
-          <div class="form-text">{{ amortization_init_form.land_percentage.help_text }}</div>
+          <div class="form-text">{{ amortization_init_form.land_percentage.help_text }} ({% source "boi_champ_40_20" "§ 58" %})</div>
         </div>
 
         {# ── Date of entry into service ─────────────────────────────────── #}
@@ -43,7 +43,7 @@
             {{ amortization_init_form.service_date.label }}
           </label>
           {{ amortization_init_form.service_date }}
-          <div class="form-text">{{ amortization_init_form.service_date.help_text }}</div>
+          <div class="form-text">{{ amortization_init_form.service_date.help_text }} ({% source "boi_amt_20_10" "§ 120" %})</div>
         </div>
 
         {# ── Acquisition fees ───────────────────────────────────────────── #}
@@ -59,10 +59,14 @@
             {% endfor %}
             <span class="fw-semibold">= {{ acquisition_fees_total|floatformat:0 }} €</span>
           </div>
-          {% if not acquisition_fees_capitalizable %}
-          <div class="alert alert-warning py-1 px-2 small mb-2">
-            {% icon "triangle-alert" "me-1" %}
-            {% translate "The property was bought before the year the LMNP activity started: acquisition fees cannot be depreciated and are set to 0 by default." %}
+          {% if acquisition_fees_option is not None %}
+          <div class="alert alert-info py-1 px-2 small mb-2">
+            {% icon "info" "me-1" %}
+            {% if acquisition_fees_option %}
+              {% translate "The other LMNP properties capitalise their acquisition fees: the option covers the whole activity." %}
+            {% else %}
+              {% translate "The other LMNP properties deduct their acquisition fees in their first year: the option covers the whole activity." %}
+            {% endif %}
           </div>
           {% endif %}
           {% endif %}
@@ -70,7 +74,11 @@
             {{ amortization_init_form.extra_amount }}
             <span class="input-group-text">€</span>
           </div>
-          <div class="form-text">{{ amortization_init_form.extra_amount.help_text }}</div>
+          <div class="form-text">
+            {{ amortization_init_form.extra_amount.help_text }}
+            ({% source "boi_chg_20_20_10" "§ 140-170" %} ; {% source "boi_chg_20_30_40" %} ;
+            <a href="{% url 'property:lmnp_help' %}">{% translate "LMNP rules and sources" %}</a>)
+          </div>
         </div>
 
       </div>

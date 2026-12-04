@@ -1,3 +1,4 @@
+{% load lmnp_sources %}
 {# ══════════════════════════════════════════════════════════════════════ #}
 {# 2031 — Déclaration de résultat BIC                                     #}
 {# ══════════════════════════════════════════════════════════════════════ #}
@@ -13,7 +14,7 @@
           </tr>
           <tr>
             <td class="text-body-secondary">Régime</td>
-            <td class="fw-semibold">Réel simplifié — option pour la comptabilité super simplifiée : X</td>
+            <td class="fw-semibold">Réel simplifié <span class="text-body-secondary small fw-normal">— cochez l'option pour la comptabilité super-simplifiée seulement si vous la choisissez ({% source "cgi_302_septies" %})</span></td>
           </tr>
         </tbody>
       </table>
@@ -26,15 +27,15 @@
         <thead class="table-light text-center"><tr><th></th><th>Bénéfice</th><th>Déficit</th></tr></thead>
         <tbody>
           {% with f=accounting.form_2031 %}
-          <tr>
-            <td>Résultat fiscal avant imputation des déficits antérieurs (2033-B ligne 352)</td>
-            <td class="text-end text-success">{% if f.resultat_fiscal_352 >= 0 %}{{ f.resultat_fiscal_352|floatformat:0 }} €{% endif %}</td>
-            <td class="text-end text-danger">{% if f.resultat_fiscal_352 < 0 %}{{ f.deficit|floatformat:0 }} €{% endif %}</td>
-          </tr>
           <tr class="fw-semibold">
-            <td>Bénéfice imposable ou déficit déductible (2033-B ligne 370)</td>
+            <td><code class="small">1</code> Résultat fiscal (2033-B lignes 370 / 372)</td>
             <td class="text-end text-success">{% if f.resultat_fiscal_370 >= 0 %}{{ f.benefice|floatformat:0 }} €{% endif %}</td>
             <td class="text-end text-danger">{% if f.resultat_fiscal_370 < 0 %}{{ f.deficit|floatformat:0 }} €{% endif %}</td>
+          </tr>
+          <tr>
+            <td><code class="small">7</code> Résultat BIC non professionnel avant imputation des déficits antérieurs (2031-bis, cases 7a / 7b)</td>
+            <td class="text-end text-success">{% if f.resultat_fiscal_352 >= 0 %}{{ f.resultat_fiscal_352|floatformat:0 }} €{% endif %}</td>
+            <td class="text-end text-danger">{% if f.resultat_fiscal_352 < 0 %}{{ f.deficit|floatformat:0 }} €{% endif %}</td>
           </tr>
           {% endwith %}
         </tbody>

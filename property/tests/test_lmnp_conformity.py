@@ -8,7 +8,7 @@ The multi-property golden scenario copied from the workbook lives in
 
 Reference fixture (year 2025):
   Property:        196 000 € bought 2025-01-01 (15 % land = 29 400 €, 85 % bâti)
-  Components (default breakdown, 30/360 prorata, full year here):
+  Components (default breakdown, full year here, so no prorata):
     Gros œuvre      88 200 € / 70 years → 1 260,00 €
     Étanchéité      13 720 € / 25 years →   548,80 €
     Toiture         15 680 € / 25 years →   627,20 €
@@ -26,7 +26,7 @@ Reference fixture (year 2025):
   Réintégration 318 = dotation non déduite = 5 931,33 €
   Résultat comptable 310 = −4 598,21 − 5 931,33 = −10 529,54 €
   Résultat fiscal 352 = 310 + 318 = −4 598,21 €  (deficit carried forward 10 years)
-  Amortissements différés fin 2025 (SUIV39C): 5 931,33 €
+  Amortissements différés fin 2025 (état de suivi): 5 931,33 €
   2042-C PRO: 5NA = 0 ; 5NY = 4 598,21 € ; 5GJ en 2026 = 4 598,21 €
   Immobilisations brutes (2033-A): 196 000 € ; emprunts fin 2025: 191 000 €
 """
@@ -630,12 +630,12 @@ class TestForm2042CConformity:
         accounting = get_accounting_data([lmnp_property], 2025)
         assert accounting["form_2042c"]["is_benefice"] is False
 
-    def test_case_5cd_is_12_for_full_year(self, lmnp_property, lmnp_setup):
-        """Case 5CD = 12 for a full-year exercise (activity started 1 January)."""
+    def test_case_5cd_is_empty_for_full_year(self, lmnp_property, lmnp_setup):
+        """Case 5CD is only filled when the exercise is shorter than 12 months."""
         accounting = get_accounting_data([lmnp_property], 2025)
-        assert accounting["form_2042c"]["case_5cd"] == 12
+        assert accounting["form_2042c"]["case_5cd"] is None
         accounting = get_accounting_data([lmnp_property], 2026)
-        assert accounting["form_2042c"]["case_5cd"] == 12
+        assert accounting["form_2042c"]["case_5cd"] is None
 
     def test_case_5cd_first_year_started_in_october(self, lmnp_property):
         """Activity started 16 October → first fiscal year lasts 3 months."""
@@ -644,7 +644,7 @@ class TestForm2042CConformity:
         accounting = get_accounting_data([lmnp_property], 2025)
         assert accounting["form_2042c"]["case_5cd"] == 3
         accounting = get_accounting_data([lmnp_property], 2026)
-        assert accounting["form_2042c"]["case_5cd"] == 12
+        assert accounting["form_2042c"]["case_5cd"] is None
 
     def test_case_5na_positive_when_profit(self, lmnp_property, lmnp_setup):
         """Case 5NA > 0 when there is a taxable profit."""
@@ -703,16 +703,18 @@ class TestForm2033BConformity:
     def test_cerfa_370_equals_352_when_deficit(
         self, lmnp_property, lmnp_setup, lmnp_entries_2025
     ):
-        """2033-B-370 = 352 when there is no profit to offset prior deficits."""
+        """2033-B 372 = 354: line 360 stays empty for a LMNP."""
         accounting = get_accounting_data([lmnp_property], 2025)
         form = accounting["form_2033b"]
         assert form["cerfa_370"] == form["cerfa_352"]
-        assert form["cerfa_360"] == Decimal(0)
+        assert form["cerfa_372"] == form["cerfa_354"] == -form["cerfa_352"]
+        assert "cerfa_360" not in form
 
     def test_prior_deficit_imputed_once(
         self, lmnp_property, lmnp_setup, lmnp_entries_2025
     ):
-        """Deficit 4 598,21 in 2025, profit in 2026: 360 = deficit, 370 = 352 − 360."""
+        """Deficit 4 598,21 in 2025, profit in 2026: 370 = 352 and 5NA = 352,
+        the 2025 deficit goes in 5GJ and the tax office imputes it."""
         PropertyLedgerEntry.objects.create(
             property=lmnp_property,
             flow_type=PropertyLedgerEntry.FlowType.INCOME,
@@ -726,11 +728,17 @@ class TestForm2033BConformity:
         assert form["cerfa_318"] == Decimal(0)
         assert form["cerfa_350"] == Decimal("5931.33")
         assert form["cerfa_352"] == Decimal(20000) - 2 * Decimal("5931.33")
-        assert approx_equal(form["cerfa_360"], Decimal("4598.21"))
-        assert form["cerfa_370"] == form["cerfa_352"] - form["cerfa_360"]
-        assert (
-            get_accounting_data([lmnp_property], 2026)["form_2042c"]["case_5na"]
-            == form["cerfa_370"]
+        assert approx_equal(form["deficits_imputes"], Decimal("4598.21"))
+        assert form["cerfa_370"] == form["cerfa_352"]
+        form_2042c = get_accounting_data([lmnp_property], 2026)["form_2042c"]
+        assert form_2042c["case_5na"] == form["cerfa_352"]
+        gj = form_2042c["deficit_cases_list"][0]
+        assert gj["label"] == "5GJ"
+        assert gj["origin_year"] == 2025
+        assert approx_equal(gj["amount"], Decimal("4598.21"))
+        assert approx_equal(
+            form_2042c["taxable_after_deficits"],
+            form["cerfa_352"] - Decimal("4598.21"),
         )
 
 

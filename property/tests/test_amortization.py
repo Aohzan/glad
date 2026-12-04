@@ -10,6 +10,7 @@ from moneyed import Money
 from property.models import (
     AmortizationAsset,
     AmortizationSetup,
+    LmnpDeclarationSnapshot,
     Property,
     PropertyLedgerEntry,
 )
@@ -113,12 +114,11 @@ class TestGetAnnualAmortization:
         assert dotation == expected
 
     def test_first_year_prorata_july(self, fittings_asset):
-        """Acquisition on July 1: 30/360 prorata = 180/360 of the annual dotation."""
+        """Acquisition on July 1: 184 days in service of the 366 of 2020."""
         dotation = fittings_asset.get_annual_amortization(2020)
         annual = Decimal(10000) / Decimal(12)
-        # July 1 to Dec 31 = 180 days on a 30/360 basis (DAYS360)
-        expected = (annual * Decimal(180) / Decimal(360)).quantize(Decimal("0.01"))
-        assert dotation == expected == Decimal("416.67")
+        expected = (annual * Decimal(184) / Decimal(366)).quantize(Decimal("0.01"))
+        assert dotation == expected == Decimal("418.94")
 
     def test_middle_years_fittings(self, fittings_asset):
         """Years 2021–2031 are full years for fittings asset (12-year life, July start)."""
@@ -133,14 +133,15 @@ class TestGetAnnualAmortization:
             fittings_asset.get_annual_amortization(y) for y in range(2020, 2032)
         )
         assert dotation == Decimal(10000) - previous
-        assert dotation == Decimal("416.70")
+        assert dotation == Decimal("414.43")
 
     def test_zero_after_last_partial_year(self, fittings_asset):
         """Year 2033 and beyond must return 0 for fittings asset (July 2020, 12 years)."""
         assert fittings_asset.get_annual_amortization(2033) == Decimal(0)
 
     def test_first_year_prorata_mid_month(self, property_obj):
-        """Acquisition on Oct 16: 30/360 prorata = 75/360 of annual (reference workbook)."""
+        """Acquisition on Oct 16: 77 days in service of the 365 of 2025, or 75
+        of 360 on the 30/360 basis of the reference workbook."""
         asset = AmortizationAsset.objects.create(
             property=property_obj,
             label="Test mid-month",
@@ -150,10 +151,10 @@ class TestGetAnnualAmortization:
         )
         dotation = asset.get_annual_amortization(2025)
         annual = Decimal("44025.30") / Decimal(70)
-        # Oct 16 to Dec 31 = 75 days on a 30/360 basis (DAYS360)
-        expected = (annual * Decimal(75) / Decimal(360)).quantize(Decimal("0.01"))
-        assert dotation == expected
-        assert dotation == Decimal("131.03")
+        expected = (annual * Decimal(77) / Decimal(365)).quantize(Decimal("0.01"))
+        assert dotation == expected == Decimal("132.68")
+        asset.prorata_360 = True
+        assert asset.get_annual_amortization(2025) == Decimal("131.03")
 
     def test_total_amortization_equals_base_january_start(self, structure_asset):
         """Total over full life must equal the depreciable base (January start)."""
@@ -269,6 +270,19 @@ class TestAmortizationSetup:
         terrain = AmortizationAsset.objects.get(property=property_obj, label="Terrain")
         assert terrain.duration_years is None
         assert terrain.cerfa_category == "terrains"
+
+    def test_initialize_components_keeps_a_declared_30_360_prorata(self, property_obj):
+        setup = AmortizationSetup.objects.create(
+            property=property_obj,
+            total_value=Money(200_000, "EUR"),
+            land_percentage=Decimal("15.00"),
+        )
+        setup.initialize_components()
+        assets = AmortizationAsset.objects.filter(property=property_obj)
+        assert not assets.filter(prorata_360=True).exists()
+        assets.update(prorata_360=True)
+        setup.initialize_components()
+        assert assets.count() == assets.filter(prorata_360=True).count() == 6
 
 
 # ─── Tax service: amortization helpers ───────────────────────────────────────
@@ -691,15 +705,13 @@ class TestInitializeAmortizationView:
             )
         ) == {datetime.date(2021, 3, 1)}
 
-    def test_post_without_land_percentage_uses_the_default(
-        self, admin_client, property_obj
-    ):
+    def test_post_without_land_percentage_is_refused(self, admin_client, property_obj):
+        """No text sets the land share: the user has to give it."""
         url = reverse(
             "property:initialize_amortization", kwargs={"pk": property_obj.pk}
         )
         admin_client.post(url, {"extra_amount": "0", "land_percentage": ""})
-        setup = AmortizationSetup.objects.get(property=property_obj)
-        assert setup.land_percentage == Decimal(15)
+        assert not AmortizationSetup.objects.filter(property=property_obj).exists()
 
     def test_get_redirects(self, admin_client, property_obj):
         url = reverse(
@@ -1217,21 +1229,151 @@ class TestServiceDate:
         assert len(get_amortization_table(property_obj.pk, 2021)) == 1
 
 
+def _with_fees(name: str, **kwargs) -> Property:
+    return Property.objects.create(
+        name=name,
+        property_type=Property.APARTMENT,
+        buying_value=Money(100000, "EUR"),
+        buying_date=datetime.date(2024, 11, 6),
+        lmnp_start_date=datetime.date(2025, 1, 1),
+        tax_regime=Property.TaxRegime.LMNP_REEL,
+        **{
+            "notary_fees": Money(7000, "EUR"),
+            "agency_fees": Money(3000, "EUR"),
+            **kwargs,
+        },
+    )
+
+
 @pytest.mark.django_db
 class TestAcquisitionFeesRule:
-    def test_init_refuses_fees_when_the_activity_started_later(
-        self, admin_client, property_obj
-    ):
-        property_obj.lmnp_start_date = datetime.date(2022, 1, 1)
-        property_obj.save()
-        url = reverse(
-            "property:initialize_amortization", kwargs={"pk": property_obj.pk}
-        )
+    @pytest.fixture(autouse=True)
+    def _no_other_setup(self):
+        """The option is read from every LMNP setup: start from none, even
+        with the demo data of tests/."""
+        AmortizationSetup.objects.all().delete()
+
+    def test_fees_bought_before_the_activity_can_be_capitalised(self, admin_client):
+        prop = _with_fees("Bought before")
+        url = reverse("property:initialize_amortization", kwargs={"pk": prop.pk})
+        admin_client.post(url, {"extra_amount": "10000", "land_percentage": "15"})
+        assert AmortizationSetup.objects.get(property=prop).capitalizes_fees
+
+    def test_one_option_for_the_whole_activity(self, admin_client):
+        first = _with_fees("First")
+        AmortizationSetup.initialize(first, extra_amount=Decimal(10000))
+        second = _with_fees("Second")
+        assert AmortizationSetup.activity_capitalizes_fees(exclude=second) is True
+        url = reverse("property:initialize_amortization", kwargs={"pk": second.pk})
         response = admin_client.post(
-            url, {"extra_amount": "15000", "land_percentage": "15"}, follow=True
+            url, {"extra_amount": "0", "land_percentage": "15"}, follow=True
         )
-        assert not AmortizationSetup.objects.filter(property=property_obj).exists()
-        assert "cannot be depreciated" in str(next(iter(response.context["messages"])))
+        assert not AmortizationSetup.objects.filter(property=second).exists()
+        assert "covers the whole activity" in str(
+            next(iter(response.context["messages"]))
+        )
+        panel = reverse("property:panel_amortization", kwargs={"pk": second.pk})
+        context = admin_client.get(panel).context
+        assert context["acquisition_fees_option"] is True
+        assert context["amortization_init_form"].initial["extra_amount"] == 10000
+
+    def test_an_expensing_activity_defaults_to_zero(self, admin_client):
+        first = _with_fees("First")
+        AmortizationSetup.initialize(first)
+        second = _with_fees("Second")
+        panel = reverse("property:panel_amortization", kwargs={"pk": second.pk})
+        context = admin_client.get(panel).context
+        assert context["acquisition_fees_option"] is False
+        assert context["amortization_init_form"].initial["extra_amount"] == 0
+
+    def test_disagreeing_properties_give_no_option(self):
+        AmortizationSetup.initialize(_with_fees("A"), extra_amount=Decimal(10000))
+        AmortizationSetup.initialize(_with_fees("B"))
+        AmortizationSetup.initialize(
+            _with_fees("No fees", notary_fees=None, agency_fees=None)
+        )
+        assert AmortizationSetup.activity_capitalizes_fees() is None
+
+    def test_a_property_set_up_keeps_its_option(self, admin_client):
+        AmortizationSetup.initialize(_with_fees("Expensed"))
+        capitalised = _with_fees("Capitalised")
+        AmortizationSetup.initialize(capitalised, extra_amount=Decimal(10000))
+        url = reverse("property:initialize_amortization", kwargs={"pk": capitalised.pk})
+        admin_client.post(url, {"extra_amount": "10000", "land_percentage": "10"})
+        setup = AmortizationSetup.objects.get(property=capitalised)
+        assert setup.land_percentage == 10
+        assert setup.capitalizes_fees
+
+    def test_record_leaves_the_components(self):
+        prop = _with_fees("By hand")
+        AmortizationSetup.initialize(prop)
+        before = list(
+            AmortizationAsset.objects.filter(property=prop).values_list(
+                "pk", "value_total"
+            )
+        )
+        AmortizationSetup.record(prop, extra_amount=Decimal(10000))
+        assert AmortizationSetup.objects.get(property=prop).capitalizes_fees
+        assert (
+            list(
+                AmortizationAsset.objects.filter(property=prop).values_list(
+                    "pk", "value_total"
+                )
+            )
+            == before
+        )
+
+    def test_the_checklist_flags_disagreeing_options(self):
+        from property.services.tax_lmnp import get_lmnp_notices
+
+        capitalised = _with_fees("Capitalised")
+        AmortizationSetup.initialize(capitalised, extra_amount=Decimal(10000))
+        expensed = _with_fees("Expensed")
+        AmortizationSetup.initialize(expensed)
+        notices = {n["id"]: n for n in get_lmnp_notices([capitalised, expensed], 2025)}
+        assert "Capitalised" in str(notices["fee_option"]["message"])
+        assert "fee_option" not in {
+            n["id"] for n in get_lmnp_notices([capitalised], 2025)
+        }
+
+    def test_expensed_fees_are_deducted_in_the_first_year(self):
+        from property.services.tax_lmnp import get_category_totals_for_year
+
+        prop = _with_fees("Expensed")
+        AmortizationSetup.initialize(prop)
+        assert get_category_totals_for_year(prop.pk, 2025)["acquisition_fees"] == (
+            Decimal(10000)
+        )
+        assert "acquisition_fees" not in get_category_totals_for_year(prop.pk, 2026)
+
+    def test_capitalised_fees_are_not_expensed(self):
+        from property.services.tax_lmnp import get_category_totals_for_year
+
+        prop = _with_fees("Capitalised")
+        AmortizationSetup.initialize(prop, extra_amount=Decimal(10000))
+        assert "acquisition_fees" not in get_category_totals_for_year(prop.pk, 2025)
+
+    def test_the_ledger_and_a_frozen_year_come_first(self):
+        from property.services.tax_lmnp import get_category_totals_for_year
+
+        prop = _with_fees("Ledger")
+        AmortizationSetup.initialize(prop)
+        PropertyLedgerEntry.objects.create(
+            property=prop,
+            flow_type=PropertyLedgerEntry.FlowType.EXPENSE,
+            management_category="acquisition_fees",
+            amount=Money(9500, "EUR"),
+            entry_date=datetime.date(2025, 1, 15),
+        )
+        assert get_category_totals_for_year(prop.pk, 2025)["acquisition_fees"] == (
+            Decimal(9500)
+        )
+        frozen = _with_fees("Frozen")
+        AmortizationSetup.initialize(frozen)
+        LmnpDeclarationSnapshot.objects.create(
+            fiscal_year=2025, rules_version="2026", data={}
+        ).properties.add(frozen)
+        assert "acquisition_fees" not in get_category_totals_for_year(frozen.pk, 2025)
 
     def test_panel_shows_the_setup(self, admin_client, property_obj):
         AmortizationSetup.initialize(

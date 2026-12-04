@@ -22,6 +22,7 @@ from property.models import (
     Property,
 )
 from property.services.lmnp_pdf import render_lmnp_pdf
+from property.services.lmnp_rules import filing_deadline
 from property.services.lmnp_snapshot import (
     build_snapshot_payload,
     create_snapshot,
@@ -33,6 +34,7 @@ from property.services.tax_lmnp import (
     get_amortization_schedule,
     get_amortization_table,
     get_lmnp_checklist,
+    lmnp_properties,
 )
 
 # ─── Per-property amortization panel context helper ──────────────────────────
@@ -70,10 +72,12 @@ def get_amortization_context(property_obj: Property) -> dict:
                 acquisition_fees_breakdown[str(label)] = amount
                 acquisition_fees_total += amount
 
-    fees_capitalizable = property_obj.acquisition_fees_capitalizable
+    fees_option = AmortizationSetup.activity_capitalizes_fees(exclude=property_obj)
     amortization_init_form = AmortizationInitForm(
         initial={
-            "extra_amount": acquisition_fees_total if fees_capitalizable else Decimal(0)
+            "extra_amount": Decimal(0)
+            if fees_option is False
+            else acquisition_fees_total
         }
     )
 
@@ -93,7 +97,7 @@ def get_amortization_context(property_obj: Property) -> dict:
         "amortization_init_form": amortization_init_form,
         "acquisition_fees_breakdown": acquisition_fees_breakdown,
         "acquisition_fees_total": acquisition_fees_total,
-        "acquisition_fees_capitalizable": fees_capitalizable,
+        "acquisition_fees_option": fees_option,
     }
 
 
@@ -203,22 +207,6 @@ def delete_amortization_asset(
 # ─── Global accounting dashboard ─────────────────────────────────────────────
 
 
-def _lmnp_properties(year: int) -> list[Property]:
-    """Return the LMNP réel properties whose activity had started in ``year``.
-
-    A property whose activity starts after the fiscal year has nothing to
-    declare for that year: keeping it would only add empty lines and checklist
-    errors, and distort the past years.
-    """
-    return [
-        prop
-        for prop in Property.objects.filter(
-            tax_regime=Property.TaxRegime.LMNP_REEL, is_active=True
-        )
-        if prop.amortization_start_date.year <= year
-    ]
-
-
 def _requested_year(request: HttpRequest, source: str = "GET") -> int:
     """Return the fiscal year from the request, defaulting to the previous year."""
     default_year = datetime.date.today().year - 1
@@ -237,16 +225,16 @@ def accounting_lmnp_reel(request: HttpRequest) -> HttpResponse:
     """
     current_year = datetime.date.today().year
     year = _requested_year(request)
-    lmnp_properties = _lmnp_properties(year)
+    declared = lmnp_properties(year)
 
     year_range = list(range(current_year - 5, current_year + 2))
-    accounting = get_accounting_data(lmnp_properties, year)
-    checklist = get_lmnp_checklist(lmnp_properties, year)
+    accounting = get_accounting_data(declared, year)
+    checklist = get_lmnp_checklist(declared, year)
 
     context = {
         "year": year,
         "year_range": year_range,
-        "lmnp_properties": lmnp_properties,
+        "lmnp_properties": declared,
         "accounting": accounting,
         "checklist": checklist,
         "snapshots": LmnpDeclarationSnapshot.objects.filter(fiscal_year=year),
@@ -264,10 +252,23 @@ def _pdf_response(payload: dict, filename: str) -> HttpResponse:
     return response
 
 
+def lmnp_help(request: HttpRequest) -> HttpResponse:
+    """The LMNP rules Glad applies, each with its legal source."""
+    current_year = datetime.date.today().year
+    return render(
+        request,
+        "property/lmnp/help.html",
+        {
+            "fiscal_year": current_year - 1,
+            "deadline": filing_deadline(current_year - 1),
+        },
+    )
+
+
 def lmnp_pdf(request: HttpRequest) -> HttpResponse:
     """Download the live liasse of the requested year as PDF (nothing is stored)."""
     year = _requested_year(request)
-    payload = build_snapshot_payload(_lmnp_properties(year), year)
+    payload = build_snapshot_payload(lmnp_properties(year), year)
     return _pdf_response(payload, f"lmnp_{year}.pdf")
 
 
@@ -276,8 +277,8 @@ def lmnp_snapshot_create(request: HttpRequest) -> HttpResponse:
     if request.method != "POST":
         return redirect(reverse("property:lmnp_accounting"))
     year = _requested_year(request, source="POST")
-    lmnp_properties = _lmnp_properties(year)
-    if not lmnp_properties:
+    declared = lmnp_properties(year)
+    if not declared:
         messages.error(
             request,
             _("No active LMNP réel property for fiscal year %(year)s.")
@@ -285,7 +286,7 @@ def lmnp_snapshot_create(request: HttpRequest) -> HttpResponse:
         )
         return redirect(reverse("property:lmnp_accounting"))
     snapshot = create_snapshot(
-        lmnp_properties,
+        declared,
         year,
         notes=request.POST.get("notes", "").strip(),
         user=request.user,

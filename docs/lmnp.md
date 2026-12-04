@@ -17,10 +17,13 @@ Le calcul est une **passe chronologique** : pour chaque exercice depuis le débu
 de l'activité, `compute_year()` transforme les entrées de l'année
 (`LmnpYearInputs`) en résultat (`LmnpYearResult`) et transmet à l'année
 suivante ce qui se reporte (`FiscalCarry` : amortissements différés et
-déficits non imputés). Une seule activité LMNP existe par contribuable : la
-couche fiscale (plafond 39 C, reports, déficits) est calculée pour l'ensemble
-des biens, le détail par bien ne sert qu'aux lignes du compte de résultat et
-au 2033-C.
+déficits non imputés). La couche fiscale (plafond 39 C, reports, déficits) est
+calculée pour l'ensemble des biens de l'activité (BOI-BIC-AMT-20-40-10-20
+§ 100), le détail par bien ne sert qu'aux lignes du compte de résultat et au
+2033-C. Un bien fait partie de l'activité d'une année quand son activité a
+commencé et qu'il n'a pas été vendu avant cette année : un bien vendu est
+déclaré l'année de sa cession, et ses reports passent aux années suivantes
+(`in_activity`).
 
 ```
 ledger + immobilisations ──► LmnpYearInputs(N) ──► compute_year ──► LmnpYearResult(N)
@@ -32,14 +35,14 @@ ledger + immobilisations ──► LmnpYearInputs(N) ──► compute_year ─�
 
 | Étape | Règle | Classeur | Source |
 |---|---|---|---|
-| Valeur immobilisée | prix d'achat, majoré des frais d'acquisition (notaire, agence, autres frais) **uniquement** si le bien a été acheté l'année du début d'activité et si l'option « frais en amortissement » est retenue (option irrévocable) | `1-Biens_Immos!Z277:Z278` | BOI-BIC-CHG-20-20-10 |
+| Valeur immobilisée | prix d'achat, majoré des frais d'acquisition (notaire, agence, autres frais) si l'option « frais en amortissement » est retenue. L'option est irrévocable et vaut pour **tous** les biens de l'activité (`AmortizationSetup.activity_capitalizes_fees`, contrôlée à l'initialisation). Sans l'option, les frais sont déduits la première année du bien en ligne 242 (catégorie « Frais d'acquisition », `_add_expensed_acquisition_fees`), sauf écriture de cette catégorie au grand livre ou exercice figé. Le classeur ne retient les frais que pour un bien acheté l'année du début d'activité, condition qu'aucun texte ne prévoit | `1-Biens_Immos!Z277:Z278` | BOI-BIC-CHG-20-20-10 § 140-170 |
 | Frais d'emprunt | frais de dossier et de garantie (`Property.credit_fees`) : frais d'émission d'emprunt, déductibles l'année du paiement, à saisir au grand livre (`misc_deductible`) ; jamais ajoutés à la valeur immobilisée | — | BOI-BIC-CHG-20-30-40 |
 | Début d'activité | `max(date d'achat, date de début d'activité LMNP)` (`Property.amortization_start_date`) : premier exercice, et exercices où le bien figure dans la liasse | `1-Biens_Immos!Z280` | — |
 | Début d'amortissement | date de début d'activité, ou date de mise en service si elle est postérieure (`AmortizationSetup.service_date`, par exemple après des travaux, avant le premier bail) ; les composants standard entrent au bilan (2033-A, 2033-C) dès le début d'activité, et ne sont amortis qu'à partir de la mise en service | — | BOI-BIC-AMT-20-10 § 120 |
-| Ventilation par composants | terrain = `land_percentage` (non amorti) ; le reste est réparti au prorata des quotes-parts par défaut : gros œuvre 45 % / 70 ans, électricité 6 % / 30 ans, étanchéité 7 % / 25 ans, toiture 8 % / 25 ans, agencements 19 % / 12 ans | `1-Biens_Immos!F32:G38` | BOI 4 A-13-05 (composants) |
+| Ventilation par composants | terrain = `land_percentage` (non amorti), **saisi par l'utilisateur** : aucun texte ne fixe de forfait, la valeur se justifie par l'acte, une expertise ou des ventes comparables (BOI-BIC-CHAMP-40-20 § 58 ; le serveur MCP l'exige aussi) ; le reste est réparti au prorata des quotes-parts par défaut : gros œuvre 45 % / 70 ans, électricité 6 % / 30 ans, étanchéité 7 % / 25 ans, toiture 8 % / 25 ans, agencements 19 % / 12 ans | `1-Biens_Immos!F32:G38` | BOI-BIC-CHAMP-40-20 § 58 (terrain) ; BOI-BIC-AMT-10-40-10 § 80, 130, 240 (composants : quotes-parts et durées d'usage par défaut, une pratique, pas un barème) |
 | Dotation annuelle | linéaire : `valeur / durée` | `1-Biens_Immos!Z8…` | art. 39-1-2° CGI |
-| Première année | prorata temporis en base **30/360** : `valeur / (durée × 360) × DAYS360(début, 31/12)` (`days360()` dans `property/utils/date_utils.py`) | `DAYS360(...)` | BOI-BIC-AMT-20-10-30 |
-| Dernière année | reliquat `valeur − Σ dotations précédentes`, pour que le cumul soit exactement égal à la valeur | `W − SUM(...)` | — |
+| Première année | prorata temporis en **jours réels** : `valeur / durée × jours en service / jours de l'année`, du début d'amortissement au 31/12 inclus. Le classeur compte en base 30/360 (`DAYS360(début, 31/12) / 360`) : une immobilisation dont la première année a été déclarée ainsi le garde (`AmortizationAsset.prorata_360`, posé par la migration 0024 quand cette année est figée) | `DAYS360(...)` | BOI-BIC-AMT-20-10 § 240 |
+| Dernière année | reliquat `valeur − Σ dotations précédentes`, pour que le cumul soit exactement égal à la valeur | `W − SUM(...)` | BOI-BIC-AMT-20-10 § 210 |
 | Mobilier, travaux | immobilisés au-dessus de 500 € HT par bien (tolérance), sinon passés en charges ; la tolérance exclut l'équipement initial en mobilier | — | BOI-BIC-CHG-20-30-10 |
 
 Cases : 2033-C 420/430/450/470 (valeurs début), 426/436/456/476 (fin),
@@ -50,12 +53,12 @@ Cases : 2033-C 420/430/450/470 (valeurs début), 426/436/456/476 (fin),
 | Case | Contenu | Champ | Classeur |
 |---|---|---|---|
 | 218 | loyers, charges refacturées, reversements du gestionnaire | `revenue_218` | `E33` |
-| 209 | autres produits | `other_income_209` | — |
+| 230 | autres produits | `other_income_230` | — |
 | 242 | autres charges externes : gestion, copropriété, entretien, assurances (PNO, GLI, emprunteur), frais de comptabilité, petites dépenses | `external_charges_242` | `E34` |
 | 244 | impôts et taxes : taxe foncière, CFE | `taxes_244` | `E35` |
 | 243 | dont CFE | `cfe_243` | `E36` |
 | 254 | dotations aux amortissements (= 2033-C 572) | `depreciation_254` | `E37` |
-| **270** | résultat d'exploitation = 218 + 209 − 242 − 244 − 254 | `operating_result_270` | `E38` |
+| **270** | résultat d'exploitation = 218 + 230 − 242 − 244 − 254 | `operating_result_270` | `E38` |
 | 294 | charges financières (intérêts d'emprunt) | `financial_charges_294` | `E39` |
 | **310** | bénéfice ou perte = 270 − 294 | `accounting_result_310` | `E40` |
 
@@ -76,15 +79,15 @@ signale les intérêts estimés à partir des paramètres du prêt.
 ## 3. Plafonnement de l'amortissement (article 39 C)
 
 L'amortissement d'un bien loué par une personne physique ne peut ni créer ni
-augmenter un déficit (art. 39 C II CGI ; BOI-BIC-AMT-20-40-10-20 § 40 à 70).
+augmenter un déficit (art. 39 C II CGI ; BOI-BIC-AMT-20-40-10-20 § 40 à 100).
 
 | Étape | Formule | Champ | Classeur |
 |---|---|---|---|
-| Plafond | `max(0, produits − (242 − frais de comptabilité) − 244 − 294)` | `depreciation_cap_39c` | `E44` |
+| Plafond | `max(0, 218 − (242 − frais de comptabilité) − 244 − 294)` : les loyers (§ 50, sans les autres produits) moins les charges afférentes aux biens (§ 60-70) | `depreciation_cap_39c` | `E44` |
 | Amortissement déduit | `min(254, plafond)` | `depreciation_deducted` | `MIN(E37, E44)` |
 | **318** réintégration | `254 − déduit` (jamais plus que la dotation) | `depreciation_reintegrated_318` | `E52` |
-| **350** déduction | `min(stock différé début, max(0, 310 + 318))` : les amortissements différés des années précédentes sont déduits dès qu'un exercice est bénéficiaire, sans créer de déficit | `deferred_depreciation_used_350` | `E59` |
-| Stock différé fin | `début + 318 − 350`, reportable **sans limite de durée** (SUIV39C) | `deferred_depreciation_end` | `E61` |
+| **350** déduction | `min(stock différé début, plafond − déduit)` : les amortissements différés des années précédentes sont déduits dans la marge que laisse le plafond (art. 39 C II 3). Les frais de comptabilité, hors plafond, peuvent alors laisser un déficit | `deferred_depreciation_used_350` | `E59` |
+| Stock différé fin | `début + 318 − 350`, reportable **sans limite de durée** (art. 39 C II 3), suivi dans l'état libre BOI-FORM-000038 | `deferred_depreciation_end` | `E61` |
 
 Les frais de comptabilité restent déductibles mais ne sont pas des « charges
 afférentes au bien » : ils n'abaissent pas le plafond (§ 70). Un déficit dû
@@ -95,29 +98,34 @@ reportable (étape 4).
 
 | Case | Formule | Champ | Classeur |
 |---|---|---|---|
-| **352** | résultat fiscal avant imputation des déficits = 310 + 318 − 350 (signé) | `fiscal_result_352` | `E63` |
-| déficits disponibles | déficits des années N−1 à N−10 non encore imputés | `prior_deficits_start` | `E65` |
-| **360** | déficits antérieurs imputés = `min(Σ disponibles, max(0, 352))`, les plus anciens d'abord | `prior_deficits_used_360` | `E66` |
-| **370** | résultat fiscal après imputation = 352 − 360 si 352 > 0, sinon 352 | `fiscal_result_370` | `E69` |
-| déficits fin | déficits restants + le déficit de l'année si 352 < 0 ; un déficit de l'année N est imputable de N+1 à N+10 puis perdu | `deficits_end` | `E98:E108` |
+| **352 / 354** | résultat fiscal avant imputation des déficits = 310 + 318 − 350 : bénéfice en 352, déficit en 354 | `fiscal_result_352` | `E63` |
+| 360 | réservée aux sociétés à l'IS : **vide** pour un LMNP (notice 2033-NOT-SD) | — | `E66` |
+| **370 / 372** | résultat fiscal = 352 / 354 | `fiscal_result_370` | `E69` |
+| déficits disponibles | déficits des années N−1 à N−10 non encore imputés au début de l'année : cases 5GJ à 5GA | `prior_deficits_start` | `E65` |
+| imputation | faite par l'administration sur le bénéfice de l'année, les plus anciens d'abord (information seulement) | `prior_deficits_used` | — |
+| déficits fin | déficits restants + le déficit de l'année ; un déficit de l'année N est imputable de N+1 à N+10 puis perdu | `deficits_end` | `E98:E108` |
 
-Source : art. 156 I 1° ter CGI (déficits BIC non professionnels imputables
-uniquement sur des bénéfices de même nature des dix années suivantes).
+Source : art. 156 I 1° ter CGI et BOI-BIC-CHAMP-40-20 § 240-250 (déficits LMNP
+imputables uniquement sur des revenus LMNP des dix années suivantes). Le
+classeur de référence impute les déficits en ligne 360 ; la notice 2033 la
+réserve aux sociétés à l'IS, d'où l'écart.
 
 ## 5. 2031 et 2042-C PRO
 
 | Case | Contenu | Champ |
 |---|---|---|
-| 2031 C (7) | résultat fiscal avant imputation des déficits = 352 | `fiscal_result_352` |
-| 2031 C (1/4) | bénéfice imposable ou déficit déductible = 370 | `fiscal_result_370` |
-| 2031-bis I | BIC non professionnels : 352 en bénéfice ou déficit | — |
-| 2042-C PRO **5NA** | revenus imposables, régime réel, cas général = `max(0, 370)` | `case_5na` |
+| 2031 C (1) | résultat fiscal = 2033-B 370 / 372 | `fiscal_result_370` |
+| 2031 C (7a / 7b) | résultat BIC non professionnel avant imputation des déficits (total du cadre I de la 2031-bis) | `fiscal_result_352` |
+| 2031-bis I | « Autres locations meublées non professionnelles » : 352 en bénéfice ou 354 en déficit | — |
+| 2033-D | déposée **néant** : le cadre II des déficits ne concerne que l'IS | — |
+| 2042-C PRO **5NA** | revenus imposables, régime réel, cas général = `max(0, 352)`, avant imputation des déficits | `case_5na` |
 | 2042-C PRO **5NY** | déficit de l'année = `max(0, −352)` | `case_5ny` |
-| 2042-C PRO **5CD** | durée de l'exercice en mois : `12 − mois de début + 1` la première année, 12 ensuite | `case_5cd` |
-| 2042-C PRO **5GJ … 5GA** | déficits des années N−1 … N−10 non encore déduits | `deficit_cases` |
+| 2042-C PRO **5CD** | durée de l'exercice en mois, seulement si elle est inférieure à 12 : `12 − mois de début + 1` la première année | `case_5cd` |
+| 2042-C PRO **5GJ … 5GA** | déficits des années N−1 … N−10 non encore déduits au début de l'année (brochure IR 2026 p. 174) | `deficit_cases` |
 
 Depuis les revenus 2023, il n'existe plus de majoration de 1,25 pour
-non-adhésion à un organisme de gestion agréé (anciennes cases 5NK / 5NZ).
+non-adhésion à un organisme de gestion agréé (art. 158-7 CGI). La case 5NK
+existe toujours, pour le micro-BIC des meublés de tourisme non classés.
 Depuis les revenus 2025, la réduction d'impôt pour frais de comptabilité et
 d'adhésion à un OGA (2/3 des frais, 915 € maximum) est supprimée par la loi de
 finances 2025 (art. 11) ; les frais sont simplement déductibles en ligne 242.
@@ -131,9 +139,9 @@ finances 2025 (art. 11) ; les frais sont simplement déductibles en ligne 242.
 | Abattement minimum micro-BIC | 305 € | 305 € | art. 50-0 CGI |
 | Prélèvements sociaux | 18,6 % | 18,6 % | LFSS 2026 |
 | Report du déficit BIC non professionnel | 10 ans | 10 ans | art. 156 I 1° ter CGI |
-| Report des amortissements différés (39 C) | illimité | illimité | BOI-BIC-AMT-20-40-10-30 |
-| Réintégration des amortissements dans la plus-value de cession | cessions à partir du 15 février 2025 | idem | LF 2025 art. 84, art. 150 VB II 8° CGI |
-| Plafonnement de l'amortissement à 2 % par an | rejeté | rejeté | débats PLF 2026 |
+| Report des amortissements différés (39 C) | illimité | illimité | art. 39 C II 3 CGI |
+| Réintégration des amortissements dans la plus-value de cession | cessions à partir du 15 février 2025 | idem | LF 2025 art. 84, art. 150 VB III CGI |
+| Plafonnement de l'amortissement (2,5 % / 7 000 €) et fin du report des ARD | non | en discussion, non adopté | PLF 2027 art. 7 |
 
 Glad ne calcule que le régime réel ; les seuils micro-BIC sont conservés dans
 `lmnp_rules.py` à titre documentaire.
@@ -154,7 +162,8 @@ document à partir des chiffres en direct, sans rien enregistrer.
 classeur de référence (Orléans et Angers, exercice 2025) et compare chaque
 ligne au classeur : dotation 4 460,82 €, résultat comptable −3 796,02 €,
 plafond 39 C 664,80 €, réintégration 318 de 3 796,02 €, résultat fiscal 0,
-dotation 2026 de 7 015,04 €.
+dotation 2026 de 7 015,04 €. Les immobilisations du scénario gardent le prorata 30/360
+du classeur (`prorata_360`).
 
 ```
 ENV_FILE=.env.dev uv run pytest property/tests/test_lmnp_golden_excel.py property/tests/test_lmnp_conformity.py -q
@@ -192,9 +201,18 @@ Les écritures du bien sont alors envoyées à ce service.
 
 ## Sources
 
+La page **Règles et sources** (`property:lmnp_help`, onglet de la liasse)
+reprend chaque règle avec le texte qui la fixe. Les sources sont déclarées une
+fois dans `property/services/lmnp_sources.py` et citées dans les gabarits par
+`{% source "<clé>" "<paragraphe>" %}` (`{% load lmnp_sources %}`), qui rend un
+lien vers le BOFiP en vigueur (`/doctrine/<identifiant>`), Légifrance ou le
+formulaire officiel.
+
+
 - [Article 39 C du CGI](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029355753)
 - [BOI-BIC-AMT-20-40-10-20 : amortissement fiscalement déductible des biens loués](https://bofip.impots.gouv.fr/bofip/4527-PGP.html/identifiant=BOI-BIC-AMT-20-40-10-20-20170301)
-- [Article 156 du CGI (déficits)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049641650)
+- [BOI-BIC-CHAMP-40-20 : déficits des loueurs en meublé non professionnels](https://bofip.impots.gouv.fr/bofip/3610-PGP.html)
+- [Article 150 VB du CGI (réintégration des amortissements)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544785)
 - [Article 50-0 du CGI (micro-BIC)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000050833584)
 - [Suppression de la réduction d'impôt OGA (LF 2025)](https://www.legifiscal.fr/actualites-fiscales/4158-loi-finances-2025-suppression-reduction-impot-accorde-autoentrepreneurs-adherents-oga.html)
 - [Seuils micro-BIC 2026](https://www.legifiscal.fr/actualites-fiscales/4436-nouveaux-seuils-micro-entreprises-annee-2026.html)
