@@ -2,6 +2,47 @@
 
 <!-- version list -->
 
+## v1.17.0 (2026-12-04)
+
+### Bug Fixes
+
+- **property**: Apply one acquisition-fee option to the whole LMNP activity
+  ([`f772fcd`](https://github.com/Aohzan/glad/commit/f772fcd4217fb1144e743cbf9914ea9074e99779))
+
+- **property**: Ask for the LMNP land share instead of assuming 15 %
+  ([`f9b5271`](https://github.com/Aohzan/glad/commit/f9b52710a7b875f1486af7f96f67779880873e5f))
+
+- **property**: Count the first-year LMNP amortization in real days
+  ([`a47a643`](https://github.com/Aohzan/glad/commit/a47a6434229bac5c5a07ea0fa7a40e852fdcc818))
+
+- **property**: Declare sold LMNP properties for their year of sale
+  ([`c99df97`](https://github.com/Aohzan/glad/commit/c99df97788d7197c09d66be449a30d420cabc554))
+
+- **property**: Fill the LMNP return as the 2033 and 2042 notices say
+  ([`ec4691f`](https://github.com/Aohzan/glad/commit/ec4691f050cd847e69734dc3b8d8c9fd88f69a27))
+
+### Chores
+
+- **i18n**: Translate the LMNP conformity messages
+  ([`a44ef12`](https://github.com/Aohzan/glad/commit/a44ef126ece923315ab7e07ff24e09e34d33cc5f))
+
+### Documentation
+
+- **mcp**: Present the LMNP summary of one property as an estimate
+  ([`2cc2642`](https://github.com/Aohzan/glad/commit/2cc26420c1e0bab894004c8371071bcc8db2cc17))
+
+- **property**: Cite the right sources for the LMNP rules
+  ([`cbe95f1`](https://github.com/Aohzan/glad/commit/cbe95f13863a289215f3f1e13a8fe81083d70d47))
+
+### Features
+
+- **property**: Add an LMNP rules page with links to their sources
+  ([`8b1cac5`](https://github.com/Aohzan/glad/commit/8b1cac5fede4012d1416589b158e3614140ec0db))
+
+- **property**: Flag what the LMNP return leaves to the user
+  ([`10c326e`](https://github.com/Aohzan/glad/commit/10c326e5268a8b7918cccc93d07515991468ae31))
+
+
 ## v1.16.0 (2026-12-04)
 
 ### Bug Fixes
