@@ -2,6 +2,72 @@
 
 <!-- version list -->
 
+## v1.16.0 (2026-12-04)
+
+### Bug Fixes
+
+- **property**: Keep loan fees out of the LMNP acquisition fees
+  ([`b9d83dd`](https://github.com/Aohzan/glad/commit/b9d83dda0255ee42f4d68fcf922d4615a906ff02))
+
+- **property**: Validate the LMNP amortization setup
+  ([`f44ee65`](https://github.com/Aohzan/glad/commit/f44ee65585ea1eb4f8a9cf1b4c7dc08ac7b8a834))
+
+### Build System
+
+- **deps**: Bump @wernfried/daterangepicker from 5.10.2 to 5.10.7
+  ([#135](https://github.com/Aohzan/glad/pull/135),
+  [`58fd2f0`](https://github.com/Aohzan/glad/commit/58fd2f0e11a6ae91fb8a6b4949a2d1d1e2215307))
+
+- **deps**: Bump apexcharts from 8.8.2 to 8.9.1 ([#131](https://github.com/Aohzan/glad/pull/131),
+  [`48347c8`](https://github.com/Aohzan/glad/commit/48347c8973f717fcd5ea0a266dc7744ccc0e995a))
+
+- **deps**: Bump astral-sh/setup-uv from 10.3.3 to 10.4.0
+  ([#129](https://github.com/Aohzan/glad/pull/129),
+  [`3d85a6e`](https://github.com/Aohzan/glad/commit/3d85a6e69f08a9bc2bea7376b319959c1a9c7f20))
+
+- **deps**: Bump lucide-static from 1.73.0 to 1.78.0
+  ([#134](https://github.com/Aohzan/glad/pull/134),
+  [`e603ca5`](https://github.com/Aohzan/glad/commit/e603ca5f1abe57cbe038dc29676a3a96d8b37379))
+
+- **deps**: Bump multi-select-dropdown-js from 1.0.3 to 1.0.4
+  ([#128](https://github.com/Aohzan/glad/pull/128),
+  [`34f042d`](https://github.com/Aohzan/glad/commit/34f042da832de34b76d829c9b4dacafb6344b913))
+
+- **deps**: Bump py-cov-action/python-coverage-comment-action
+  ([#132](https://github.com/Aohzan/glad/pull/132),
+  [`ee14273`](https://github.com/Aohzan/glad/commit/ee14273ed43a623d46f92e65d5cf1cca4838497f))
+
+- **deps**: Bump pyyaml from 6.0.3 to 6.0.4 ([#133](https://github.com/Aohzan/glad/pull/133),
+  [`2336b16`](https://github.com/Aohzan/glad/commit/2336b16ff03990fb597cc13774abaf584f4e66e8))
+
+- **deps**: Bump simple-datatables from 10.3.0 to 10.4.0
+  ([#136](https://github.com/Aohzan/glad/pull/136),
+  [`16bdc11`](https://github.com/Aohzan/glad/commit/16bdc11ca6e6a38fc640601781f2cbeea6380a26))
+
+- **deps**: Bump the codeql-action group with 2 updates
+  ([#127](https://github.com/Aohzan/glad/pull/127),
+  [`80b536d`](https://github.com/Aohzan/glad/commit/80b536d39f8508402e62fb1f020a0d48f1d1e3f0))
+
+- **deps-dev**: Bump ruff from 0.17.5 to 0.17.6 ([#137](https://github.com/Aohzan/glad/pull/137),
+  [`9043fa1`](https://github.com/Aohzan/glad/commit/9043fa180795b49461710555f9224b9c6384ab68))
+
+- **deps-dev**: Bump ty from 0.0.104 to 0.0.109 ([#138](https://github.com/Aohzan/glad/pull/138),
+  [`414d0cd`](https://github.com/Aohzan/glad/commit/414d0cd5b051ae25ffedf8de50bfa35e3c3fdfdb))
+
+### Chores
+
+- **i18n**: Translate the date of entry into service
+  ([`27f20cd`](https://github.com/Aohzan/glad/commit/27f20cd3002b708b377b47c0b75af4b6e06a5eea))
+
+### Features
+
+- **mcp**: LMNP amortization, property and ledger correction tools
+  ([`3493218`](https://github.com/Aohzan/glad/commit/3493218ccfed46d72ff755adb6aa7472f848f925))
+
+- **property**: Date of entry into service for the LMNP amortization
+  ([`72ce1f5`](https://github.com/Aohzan/glad/commit/72ce1f5b7b6cbd6b949013143f2512ef5653b90a))
+
+
 ## v1.15.1 (2026-11-25)
 
 ### Bug Fixes
