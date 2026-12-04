@@ -1,5 +1,5 @@
-"""Write tools: values, deposits, accounts, holdings, trades, ledger
-entries, checked occurrences, budget lines.
+"""Write tools: values, deposits, accounts, holdings, trades, properties,
+ledger entries, checked occurrences, budget lines.
 
 Each tool fills the form of the matching page of the application (restricted
 to the changed fields for the updates), so the data goes through the same
@@ -14,6 +14,7 @@ from typing import Literal
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import models
 from djmoney.money import Money
 
 from base.choices import AssetClass
@@ -46,13 +47,16 @@ from mcp_server.serializers import money, ref, to_json
 from mcp_server.serializers import quantity as units
 from mcp_server.server import ToolInputError, glad_tool
 from property.forms import (
+    PropertyLedgerEntryEditForm,
     PropertyLedgerEntryQuickCreateForm,
     PropertyValueQuickCreateForm,
 )
 from property.models import (
+    AmortizationAsset,
     ManagementCategory,
     Property,
     PropertyLedgerEntry,
+    PropertyLedgerEntryException,
     PropertyValue,
 )
 from property.services.checks import (
@@ -114,7 +118,31 @@ def _field_data(name: str, value) -> dict:
         return {name: "on"} if value else {}
     if isinstance(value, datetime.date):
         return {name: value.isoformat()}
+    if isinstance(value, models.Model):
+        return {name: str(value.pk)}
+    if isinstance(value, list | tuple):
+        return {name: [str(item) for item in value]}
     return {name: "" if value is None else str(value)}
+
+
+def _current(instance, name: str):
+    """Value of the field *name* of *instance*, as a form takes it."""
+    field = instance._meta.get_field(name)
+    if field.many_to_many:
+        return list(getattr(instance, name).values_list("pk", flat=True))
+    return getattr(instance, name)
+
+
+def _edit(instance, form_class: type[forms.ModelForm], changes: dict, **kwargs):
+    """Save *instance* through *form_class*, the form of its edit page, filled
+    with its current values and the *changes* (None: unchanged)."""
+    data = {}
+    for name in form_class._meta.fields or ():
+        value = changes.get(name)
+        data.update(
+            _field_data(name, _current(instance, name) if value is None else value)
+        )
+    return _save(form_class(data, instance=instance, **kwargs))
 
 
 def _update(instance, fields: dict, form=forms.ModelForm):
@@ -480,24 +508,167 @@ def add_ledger_entry(
         data["is_recoverable"] = "on"
     form = PropertyLedgerEntryQuickCreateForm(data, property_obj=prop)
     form.instance.property = prop
-    entry = _save(form)
+    return _entry(_save(form))
+
+
+def _entry(entry: PropertyLedgerEntry) -> dict:
     return {
         "id": entry.pk,
-        "property": ref(prop),
+        "property": ref(entry.property),
         "label": entry.display_label,
         "flow_type": entry.flow_type,
         "category": entry.management_category,
         "amount": money(entry.amount),
         "entry_date": entry.entry_date.isoformat(),
         "recurrence_type": entry.recurrence_type,
+        "recurrence_end_date": to_json(entry.recurrence_end_date),
+        "notes": entry.notes or "",
+        "checked_occurrences": PropertyLedgerEntryException.objects.filter(
+            parent_entry=entry, is_checked=True
+        ).count(),
+        "capitalized_as": [
+            ref(asset)
+            for asset in AmortizationAsset.objects.filter(
+                source_transactions=entry
+            ).select_related("property")
+        ],
     }
 
 
-# The categories are listed in the description the model reads.
-add_ledger_entry.__doc__ = (add_ledger_entry.__doc__ or "").replace(
-    "{categories}", ", ".join(category.value for category in ManagementCategory)
-)
-glad_tool(write=True)(add_ledger_entry)
+def update_ledger_entry(
+    entry_id: int,
+    flow_type: FlowType | None = None,
+    management_category: str | None = None,
+    amount: Decimal | None = None,
+    entry_date: datetime.date | None = None,
+    description: str | None = None,
+    third_party: str | None = None,
+    recurrence_end_date: datetime.date | Literal[""] | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Correct a ledger entry of a property, as its edit page does: a
+    misclassified expense, a wrong amount or date. The arguments left out
+    keep their value; *recurrence_end_date* "" makes a recurrence open-ended.
+    *management_category* is one of: {categories}. On a recurring entry, the
+    new amount applies to the occurrences not checked yet, the checked ones
+    keep the amount they were checked with: for a rent revision, end the
+    entry and add a new one instead. The first date of a recurring entry
+    with checked or changed occurrences cannot be moved. An expense
+    capitalised as an immobilisation stays a non-recurring works or
+    maintenance expense."""
+    entry = PropertyLedgerEntry.objects.select_related("property", "lease").get(
+        pk=entry_id
+    )
+    exceptions = PropertyLedgerEntryException.objects.filter(parent_entry=entry)
+    recurring = entry.recurrence_type != PropertyLedgerEntry.RecurrenceType.NONE
+    if (
+        recurring
+        and entry_date is not None
+        and entry_date != entry.entry_date
+        and exceptions.exists()
+    ):
+        raise ToolInputError(
+            "This recurring entry has checked or changed occurrences, stored by "
+            "date: its first date cannot be moved. End it with "
+            "recurrence_end_date and add a new entry instead."
+        )
+    new_amount = None if amount is None else Money(amount, entry.amount.currency)
+    if recurring and new_amount is not None and new_amount != entry.amount:
+        # The checked occurrences keep the amount they were checked with.
+        exceptions.filter(is_checked=True, amount_override__isnull=True).update(
+            amount_override=entry.amount
+        )
+    saved = _edit(
+        entry,
+        PropertyLedgerEntryEditForm,
+        {
+            "flow_type": flow_type,
+            "management_category": management_category,
+            "amount": new_amount,
+            "entry_date": entry_date,
+            "description": description,
+            "third_party": third_party,
+            "recurrence_end_date": recurrence_end_date,
+            "notes": notes,
+        },
+        property_obj=entry.property,
+    )
+    return _entry(saved)
+
+
+@glad_tool(write=True, destructive=True)
+def delete_ledger_entry(entry_id: int, confirm: bool = False) -> dict:
+    """Delete a ledger entry entered by mistake or twice. Without *confirm*,
+    only describe the entry that would be deleted: show it to the user and
+    call again with confirm=true once they agree. Deleting a recurring entry
+    deletes all its occurrences and their checks; an immobilisation it was
+    linked to (see get_amortization) loses the link."""
+    entry = PropertyLedgerEntry.objects.select_related("property", "lease").get(
+        pk=entry_id
+    )
+    described = _entry(entry)
+    if not confirm:
+        return {"deleted": False, "entry": described}
+    entry.delete()
+    return {"deleted": True, "entry": described}
+
+
+# The categories are listed in the descriptions the model reads.
+for _tool in (add_ledger_entry, update_ledger_entry):
+    _tool.__doc__ = (_tool.__doc__ or "").replace(
+        "{categories}", ", ".join(category.value for category in ManagementCategory)
+    )
+    glad_tool(write=True)(_tool)
+
+
+@glad_tool(write=True)
+def update_property(
+    property_id: int,
+    buying_date: datetime.date | None = None,
+    buying_value: Decimal | None = None,
+    notary_fees: Decimal | None = None,
+    agency_fees: Decimal | None = None,
+    other_fees: Decimal | None = None,
+    credit_fees: Decimal | None = None,
+    lmnp_start_date: datetime.date | Literal[""] | None = None,
+) -> dict:
+    """Change the purchase of a property (date, price, notary, agency, other
+    and loan fees, in whole units of its currency) or the start date of its
+    LMNP activity ("" clears it: the activity then starts at the purchase).
+    The arguments left out keep their value. The standard amortization
+    components are not recomputed: get_amortization tells whether they are
+    still up to date, initialize_amortization rebuilds them."""
+    prop = Property.objects.get(pk=property_id)
+
+    def amount(value: Decimal | None) -> Money | None:
+        return None if value is None else Money(value, prop.currency)
+
+    saved = _update(
+        prop,
+        {
+            "buying_date": buying_date,
+            "buying_value": amount(buying_value),
+            "notary_fees": amount(notary_fees),
+            "agency_fees": amount(agency_fees),
+            "other_fees": amount(other_fees),
+            "credit_fees": amount(credit_fees),
+            "lmnp_start_date": lmnp_start_date,
+        },
+    )
+    return {
+        "id": saved.pk,
+        "name": saved.name,
+        "buying_date": to_json(saved.buying_date),
+        "buying_value": money(saved.buying_value),
+        "fees": {
+            "notary": money(saved.notary_fees),
+            "agency": money(saved.agency_fees),
+            "other": money(saved.other_fees),
+            "credit": money(saved.credit_fees),
+        },
+        "lmnp_start_date": to_json(saved.lmnp_start_date),
+        "amortization_start_date": to_json(saved.amortization_start_date),
+    }
 
 
 @glad_tool(write=True)

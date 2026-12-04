@@ -53,6 +53,9 @@ class PropertyValueQuickCreateForm(MoneyInputGroupMixin, forms.ModelForm):
 
 # ─── Ledger entries (unified income + expense) ────────────────────────────────
 
+#: Expense categories that can be capitalised as an immobilisation (LMNP).
+CAPITALIZABLE_CATEGORIES = ("works", "maintenance")
+
 
 class PropertyLedgerEntryBaseForm(MoneyInputGroupMixin, forms.ModelForm):
     """Shared base for ledger entry create/edit forms."""
@@ -105,6 +108,28 @@ class PropertyLedgerEntryBaseForm(MoneyInputGroupMixin, forms.ModelForm):
         else:
             lease_field.queryset = Lease.objects.none()
         lease_field.required = False
+
+    def clean(self):
+        cleaned_data = super().clean() or {}
+        entry = self.instance
+        if (
+            entry.pk
+            and entry.capitalized_as.exists()
+            and not (
+                cleaned_data.get("flow_type") == PropertyLedgerEntry.FlowType.EXPENSE
+                and cleaned_data.get("management_category") in CAPITALIZABLE_CATEGORIES
+                and cleaned_data.get("recurrence_type")
+                == PropertyLedgerEntry.RecurrenceType.NONE
+            )
+        ):
+            raise forms.ValidationError(
+                _(
+                    "This expense is capitalised as an immobilisation: it must stay "
+                    "a non-recurring works or maintenance expense. Unlink it from "
+                    "the immobilisation first."
+                )
+            )
+        return cleaned_data
 
 
 class PropertyLedgerEntryQuickCreateForm(PropertyLedgerEntryBaseForm):
@@ -545,7 +570,7 @@ class AmortizationAssetForm(MoneyInputGroupMixin, forms.ModelForm):
             qs = PropertyLedgerEntry.objects.filter(
                 property=property_obj,
                 flow_type=PropertyLedgerEntry.FlowType.EXPENSE,
-                management_category__in=["works", "maintenance"],
+                management_category__in=CAPITALIZABLE_CATEGORIES,
                 recurrence_type=PropertyLedgerEntry.RecurrenceType.NONE,
             ).order_by("-entry_date")
             field.queryset = qs
@@ -591,10 +616,11 @@ class AmortizationInitForm(forms.Form):
     extra_amount = forms.DecimalField(
         label=_("Acquisition fees to include"),
         help_text=_(
-            "Acquisition fees (notary, agency, loan set-up) added to the purchase "
-            "price and depreciated with it. This irrevocable option is only allowed "
-            "when the property was bought in the year the LMNP activity started; "
-            "otherwise the fees are lost. Set to 0 to exclude."
+            "Acquisition fees (notary, agency) added to the purchase price and "
+            "depreciated with it. This irrevocable option is only allowed when the "
+            "property was bought in the year the LMNP activity started; otherwise "
+            "the fees are lost. Set to 0 to exclude. Loan fees are not acquisition "
+            "fees: record them as a deductible expense."
         ),
         min_value=Decimal(0),
         decimal_places=2,
@@ -630,9 +656,40 @@ class AmortizationInitForm(forms.Form):
         ),
     )
 
+    service_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(
+            attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"
+        ),
+        input_formats=["%Y-%m-%d"],
+        label=_("Date of entry into service"),
+        help_text=AmortizationSetup.service_date.field.help_text,
+    )
+
+    def __init__(self, *args, property_obj: Property | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.property_obj = property_obj
+
     def clean_extra_amount(self) -> Decimal:
         value = self.cleaned_data.get("extra_amount")
-        return value if value is not None else Decimal(0)
+        if value is None:
+            return Decimal(0)
+        if (
+            value
+            and self.property_obj is not None
+            and not self.property_obj.acquisition_fees_capitalizable
+        ):
+            raise forms.ValidationError(
+                _(
+                    "The property was bought before the year the LMNP activity "
+                    "started: its acquisition fees cannot be depreciated."
+                )
+            )
+        return value
+
+    def clean_land_percentage(self) -> Decimal:
+        value = self.cleaned_data.get("land_percentage")
+        return value if value is not None else Decimal("15.00")
 
 
 # ─── SCPI ────────────────────────────────────────────────────────────────────────────────

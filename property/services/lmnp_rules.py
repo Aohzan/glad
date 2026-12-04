@@ -95,6 +95,7 @@ DEFAULT_COMPONENTS: tuple[dict, ...] = (
 # explicitly excludes accounting fees.
 CAP_39C_EXCLUDED_CATEGORIES = frozenset({"accounting_fees"})
 
-# Furniture and works below this amount (excl. VAT) may be expensed instead of
-# being capitalised (tolerance of BOI-BIC-CHG-20-30-10 § 90).
-SMALL_EQUIPMENT_THRESHOLD = Decimal(600)
+# Equipment and furniture worth at most this amount excl. VAT per item may be
+# expensed instead of being capitalised; the tolerance does not cover the
+# initial furnishing (BOI-BIC-CHG-20-30-10).
+SMALL_EQUIPMENT_THRESHOLD = Decimal(500)

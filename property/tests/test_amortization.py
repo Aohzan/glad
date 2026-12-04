@@ -17,7 +17,9 @@ from property.services.tax_lmnp import (
     get_accounting_data,
     get_amortization_schedule,
     get_amortization_table,
+    get_bilan_data,
     get_deferred_amortization_balance,
+    get_immobilisation_movements,
     get_lmnp_summary,
     get_total_amortization,
 )
@@ -674,6 +676,31 @@ class TestInitializeAmortizationView:
         assert response.status_code == 302
         assert not AmortizationSetup.objects.filter(property=property_obj).exists()
 
+    def test_post_with_service_date_starts_the_components_then(
+        self, admin_client, property_obj
+    ):
+        url = reverse(
+            "property:initialize_amortization", kwargs={"pk": property_obj.pk}
+        )
+        admin_client.post(url, {**self._VALID_DATA, "service_date": "2021-03-01"})
+        setup = AmortizationSetup.objects.get(property=property_obj)
+        assert setup.service_date == datetime.date(2021, 3, 1)
+        assert set(
+            AmortizationAsset.objects.filter(property=property_obj).values_list(
+                "beginning_date", flat=True
+            )
+        ) == {datetime.date(2021, 3, 1)}
+
+    def test_post_without_land_percentage_uses_the_default(
+        self, admin_client, property_obj
+    ):
+        url = reverse(
+            "property:initialize_amortization", kwargs={"pk": property_obj.pk}
+        )
+        admin_client.post(url, {"extra_amount": "0", "land_percentage": ""})
+        setup = AmortizationSetup.objects.get(property=property_obj)
+        assert setup.land_percentage == Decimal(15)
+
     def test_get_redirects(self, admin_client, property_obj):
         url = reverse(
             "property:initialize_amortization", kwargs={"pk": property_obj.pk}
@@ -1125,3 +1152,132 @@ class TestTerrainAsset:
         assert asset is not None
         assert asset.duration_years is None
         assert asset.cerfa_category == "terrains"
+
+
+# ─── Date of entry into service ───────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+class TestServiceDate:
+    def test_components_start_with_the_activity_without_service_date(
+        self, property_obj
+    ):
+        property_obj.lmnp_start_date = datetime.date(2020, 6, 1)
+        setup = AmortizationSetup(property=property_obj, total_value=Money(1, "EUR"))
+        assert setup.components_start_date == datetime.date(2020, 6, 1)
+
+    def test_a_later_service_date_wins(self, property_obj):
+        setup = AmortizationSetup(
+            property=property_obj,
+            total_value=Money(1, "EUR"),
+            service_date=datetime.date(2021, 2, 1),
+        )
+        assert setup.components_start_date == datetime.date(2021, 2, 1)
+
+    def test_an_earlier_service_date_is_ignored(self, property_obj):
+        setup = AmortizationSetup(
+            property=property_obj,
+            total_value=Money(1, "EUR"),
+            service_date=datetime.date(2019, 1, 1),
+        )
+        assert setup.components_start_date == property_obj.buying_date
+
+    def test_components_enter_the_balance_sheet_before_their_service(
+        self, property_obj
+    ):
+        """Bought in 2020, rented from 2021: on the 2020 balance sheet, not
+        depreciated before 2021."""
+        AmortizationSetup.initialize(
+            property_obj, service_date=datetime.date(2021, 3, 1)
+        )
+        rows = get_immobilisation_movements(property_obj.pk, 2020)["rows"]
+        assert sum(row["acquisitions"] for row in rows) == Decimal(200000)
+        assert sum(row["dotation"] for row in rows) == 0
+        assert get_bilan_data(property_obj.pk, 2020)["immobilisations_brutes"] == (
+            Decimal(200000)
+        )
+        rows = get_immobilisation_movements(property_obj.pk, 2021)["rows"]
+        assert sum(row["value_start"] for row in rows) == Decimal(200000)
+        assert sum(row["acquisitions"] for row in rows) == 0
+        assert sum(row["dotation"] for row in rows) > 0
+
+    def test_an_asset_bought_after_the_year_is_not_declared(self, property_obj):
+        AmortizationAsset.objects.create(
+            property=property_obj,
+            label="Cuisine",
+            beginning_date=datetime.date(2022, 5, 1),
+            value_total=Money(8000, "EUR"),
+            duration_years=10,
+        )
+        assert get_immobilisation_movements(property_obj.pk, 2021)["rows"] == []
+        assert get_bilan_data(property_obj.pk, 2021)["immobilisations_brutes"] == 0
+        assert (
+            get_amortization_table(property_obj.pk, 2021, on_balance_sheet=True) == []
+        )
+        assert len(get_amortization_table(property_obj.pk, 2021)) == 1
+
+
+@pytest.mark.django_db
+class TestAcquisitionFeesRule:
+    def test_init_refuses_fees_when_the_activity_started_later(
+        self, admin_client, property_obj
+    ):
+        property_obj.lmnp_start_date = datetime.date(2022, 1, 1)
+        property_obj.save()
+        url = reverse(
+            "property:initialize_amortization", kwargs={"pk": property_obj.pk}
+        )
+        response = admin_client.post(
+            url, {"extra_amount": "15000", "land_percentage": "15"}, follow=True
+        )
+        assert not AmortizationSetup.objects.filter(property=property_obj).exists()
+        assert "cannot be depreciated" in str(next(iter(response.context["messages"])))
+
+    def test_panel_shows_the_setup(self, admin_client, property_obj):
+        AmortizationSetup.initialize(
+            property_obj, service_date=datetime.date(2021, 3, 1)
+        )
+        url = reverse("property:panel_amortization", kwargs={"pk": property_obj.pk})
+        content = admin_client.get(url).content.decode()
+        assert "200000 €" in content
+
+
+@pytest.mark.django_db
+class TestCapitalisedEntryForm:
+    def test_a_capitalised_expense_stays_a_works_expense(self, property_obj):
+        from property.forms import PropertyLedgerEntryEditForm
+
+        entry = PropertyLedgerEntry.objects.create(
+            property=property_obj,
+            flow_type=PropertyLedgerEntry.FlowType.EXPENSE,
+            management_category="works",
+            amount=Money(1200, "EUR"),
+            entry_date=datetime.date(2025, 3, 10),
+        )
+        asset = AmortizationAsset.objects.create(
+            property=property_obj,
+            label="Cuisine",
+            beginning_date=datetime.date(2025, 3, 10),
+            value_total=Money(1200, "EUR"),
+            duration_years=10,
+        )
+        asset.source_transactions.add(entry)
+        data = {
+            "flow_type": "expense",
+            "amount_0": "1200",
+            "amount_1": "EUR",
+            "entry_date": "2025-03-10",
+            "management_category": "insurance",
+            "recurrence_type": "none",
+        }
+        form = PropertyLedgerEntryEditForm(
+            data, instance=entry, property_obj=property_obj
+        )
+        assert not form.is_valid()
+        assert "capitalised" in str(form.errors)
+        form = PropertyLedgerEntryEditForm(
+            {**data, "management_category": "maintenance"},
+            instance=entry,
+            property_obj=property_obj,
+        )
+        assert form.is_valid(), form.errors

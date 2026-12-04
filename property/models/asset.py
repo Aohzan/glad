@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from djmoney.models.fields import MoneyField
 from moneyed import Money
@@ -608,6 +608,17 @@ class Property(BaseModel):
         return self.buying_date
 
     @property
+    def acquisition_fees_capitalizable(self) -> bool:
+        """Whether the acquisition fees can be added to the depreciable value:
+        only when the property was bought in the year the LMNP activity
+        started (same rule as the reference workbook); otherwise they are
+        lost."""
+        return (
+            self.lmnp_start_date is None
+            or self.lmnp_start_date.year == self.buying_date.year
+        )
+
+    @property
     def currency(self) -> str:
         if hasattr(self.buying_value, "currency"):
             return str(self.buying_value.currency)
@@ -872,9 +883,61 @@ class AmortizationSetup(BaseModel):
             "Non-depreciable land share as a percentage of total value. Default: 15 %."
         ),
     )
+    service_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Date of entry into service"),
+        help_text=_(
+            "Date the property was first available for rent, when it is later than "
+            "the start of the LMNP activity (e.g. works before the first lease). "
+            "The standard components are depreciated from this date. Leave empty "
+            "to start with the activity."
+        ),
+    )
 
     def __str__(self) -> str:
         return f"{self.property.name} — amortization setup"
+
+    @builtins.property
+    def components_start_date(self) -> datetime.date:
+        """Start date of the standard components: the later of the start of the
+        property's amortization and the date of entry into service
+        (BOI-BIC-AMT-20-10 § 120)."""
+        start = self.property.amortization_start_date
+        if self.service_date and self.service_date > start:
+            return self.service_date
+        return start
+
+    @classmethod
+    def initialize(
+        cls,
+        prop: Property,
+        *,
+        extra_amount: Decimal = Decimal(0),
+        land_percentage: Decimal = Decimal("15.00"),
+        service_date: datetime.date | None = None,
+    ) -> list[AmortizationAsset]:
+        """Create or update the setup of *prop*, valued at its purchase price
+        plus *extra_amount* (capitalised acquisition fees), then recreate its
+        standard components (see ``initialize_components``)."""
+        total_value = Money(prop.buying_value.amount + extra_amount, prop.currency)
+        with transaction.atomic():
+            setup, _created = cls.objects.update_or_create(
+                property=prop,
+                defaults={
+                    "total_value": total_value,
+                    "land_percentage": land_percentage,
+                    "service_date": service_date,
+                },
+            )
+            return setup.initialize_components()
+
+    @builtins.property
+    def extra_amount(self) -> Decimal:
+        """Acquisition fees added to the purchase price in ``total_value``."""
+        return max(
+            Decimal(0), self.total_value.amount - self.property.buying_value.amount
+        )
 
     def initialize_components(self) -> list[AmortizationAsset]:
         """Create the default LMNP amortization components for this setup.
@@ -883,8 +946,8 @@ class AmortizationSetup(BaseModel):
           never depreciated.
         - The depreciable share (``100 - land_percentage``) is split between the
           other components in proportion to their default shares.
-        - Amortization starts when the property is both owned and part of the
-          LMNP activity: ``max(buying_date, lmnp_start_date)``.
+        - Amortization starts when the property is owned, part of the LMNP
+          activity and in service: ``components_start_date``.
 
         Existing initial components are deleted before new ones are created.
         """
@@ -894,7 +957,7 @@ class AmortizationSetup(BaseModel):
 
         currency = str(self.total_value.currency)
         total = self.total_value.amount
-        beginning_date = self.property.amortization_start_date
+        beginning_date = self.components_start_date
         cents = Decimal("0.01")
 
         land_share = self.land_percentage / Decimal(100)
@@ -1021,6 +1084,16 @@ class AmortizationAsset(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.property.name} — {self.label}"
+
+    @builtins.property
+    def acquisition_date(self) -> datetime.date:
+        """Date the asset enters the balance sheet. The standard components
+        enter it with the property, at the start of the LMNP activity, even
+        when their depreciation waits for the entry into service
+        (BOI-BIC-AMT-20-10 § 120); the other assets at their beginning date."""
+        if self.is_initial_component:
+            return min(self.beginning_date, self.property.amortization_start_date)
+        return self.beginning_date
 
     @builtins.property
     def is_depreciable(self) -> bool:

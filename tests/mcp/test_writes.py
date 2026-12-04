@@ -46,6 +46,12 @@ WRITE_TOOLS = {
     "update_account",
     "update_holding",
     "record_trade",
+    "update_ledger_entry",
+    "delete_ledger_entry",
+    "update_property",
+    "initialize_amortization",
+    "save_amortization_asset",
+    "delete_amortization_asset",
 }
 
 
@@ -283,11 +289,110 @@ def test_add_ledger_entry_refuses_the_lease_of_another_property(write_key):
         )
 
 
-def test_ledger_tool_lists_the_categories():
-    tool = mcp._tool_manager.get_tool("add_ledger_entry")
+@pytest.mark.parametrize("name", ["add_ledger_entry", "update_ledger_entry"])
+def test_ledger_tools_list_the_categories(name):
+    tool = mcp._tool_manager.get_tool(name)
     assert tool is not None
     assert "rent_collected" in tool.description
     assert "{categories}" not in tool.description
+
+
+def _expense(prop, **kwargs) -> PropertyLedgerEntry:
+    return PropertyLedgerEntry.objects.create(
+        property=prop,
+        flow_type=PropertyLedgerEntry.FlowType.EXPENSE,
+        management_category="maintenance",
+        amount=Money(180, prop.currency),
+        entry_date=TODAY,
+        description="Plumber",
+        **kwargs,
+    )
+
+
+@pytest.mark.django_db
+def test_update_ledger_entry(write_key):
+    prop = Property.objects.filter(is_active=True, leases__isnull=False)[0]
+    lease = prop.leases.all()[0]
+    entry = _expense(prop, lease=lease, third_party="Dupont", notes="Old")
+    result = call_tool(
+        write_key,
+        "update_ledger_entry",
+        entry_id=entry.pk,
+        management_category="works",
+        amount="210.40",
+    )
+    entry.refresh_from_db()
+    assert entry.management_category == "works"
+    assert entry.amount.amount == Decimal("210.40")
+    # The fields left out keep their value.
+    assert entry.lease == lease
+    assert entry.third_party == "Dupont"
+    assert entry.notes == "Old"
+    assert entry.entry_date == TODAY
+    assert result["category"] == "works"
+
+
+@pytest.mark.django_db
+def test_update_ledger_entry_runs_the_model_validation(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    entry = _expense(prop)
+    with pytest.raises(ToolFailed, match="management_category|flow"):
+        call_tool(
+            write_key,
+            "update_ledger_entry",
+            entry_id=entry.pk,
+            management_category="rent_collected",
+        )
+    entry.refresh_from_db()
+    assert entry.management_category == "maintenance"
+
+
+@pytest.mark.django_db
+def test_delete_ledger_entry_needs_a_confirmation(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    entry = _expense(prop)
+    described = call_tool(write_key, "delete_ledger_entry", entry_id=entry.pk)
+    assert described["deleted"] is False
+    assert described["entry"]["id"] == entry.pk
+    assert described["entry"]["checked_occurrences"] == 0
+    assert described["entry"]["capitalized_as"] == []
+    assert PropertyLedgerEntry.objects.filter(pk=entry.pk).exists()
+    deleted = call_tool(
+        write_key, "delete_ledger_entry", entry_id=entry.pk, confirm=True
+    )
+    assert deleted["deleted"] is True
+    assert not PropertyLedgerEntry.objects.filter(pk=entry.pk).exists()
+
+
+@pytest.mark.django_db
+def test_update_property(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    name, buying_value = prop.name, prop.buying_value
+    start = prop.buying_date + datetime.timedelta(days=30)
+    result = call_tool(
+        write_key,
+        "update_property",
+        property_id=prop.pk,
+        notary_fees="15000",
+        credit_fees="1200",
+        lmnp_start_date=start.isoformat(),
+    )
+    prop.refresh_from_db()
+    assert prop.notary_fees.amount == 15000
+    assert prop.credit_fees.amount == 1200
+    assert prop.lmnp_start_date == start
+    assert prop.name == name
+    assert prop.buying_value == buying_value
+    assert result["amortization_start_date"] == start.isoformat()
+
+
+@pytest.mark.django_db
+def test_update_property_runs_the_model_validation(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    with pytest.raises(ToolFailed, match="notary_fees"):
+        call_tool(
+            write_key, "update_property", property_id=prop.pk, notary_fees="10.55"
+        )
 
 
 @pytest.mark.django_db
@@ -836,3 +941,70 @@ def test_get_data_quality_issues(api_key):
     assert "no_interest_rate" in by_account[saving.pk]["issues"]
     assert "deposit_ceiling_exceeded" in by_account[capped.pk]["issues"]
     assert "no_deposits_nor_opening_value" in by_account[empty.pk]["issues"]
+
+
+def _monthly_rent_checked(prop) -> PropertyLedgerEntry:
+    entry = PropertyLedgerEntry.objects.create(
+        property=prop,
+        flow_type=PropertyLedgerEntry.FlowType.INCOME,
+        management_category="rent_collected",
+        amount=Money(800, prop.currency),
+        entry_date=datetime.date(2024, 1, 5),
+        recurrence_type=PropertyLedgerEntry.RecurrenceType.MONTHLY,
+    )
+    PropertyLedgerEntryException.objects.create(
+        parent_entry=entry, occurrence_date=datetime.date(2024, 1, 5), is_checked=True
+    )
+    return entry
+
+
+@pytest.mark.django_db
+def test_update_ledger_entry_keeps_the_amount_of_checked_occurrences(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    entry = _monthly_rent_checked(prop)
+    call_tool(write_key, "update_ledger_entry", entry_id=entry.pk, amount="850")
+    entry.refresh_from_db()
+    assert entry.amount.amount == 850
+    checked = PropertyLedgerEntryException.objects.get(parent_entry=entry)
+    assert checked.amount_override is not None
+    assert checked.amount_override.amount == 800
+
+
+@pytest.mark.django_db
+def test_update_ledger_entry_refuses_to_move_a_checked_recurrence(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    entry = _monthly_rent_checked(prop)
+    with pytest.raises(ToolFailed, match="cannot be moved"):
+        call_tool(
+            write_key,
+            "update_ledger_entry",
+            entry_id=entry.pk,
+            entry_date="2024-01-01",
+        )
+
+
+@pytest.mark.django_db
+def test_update_ledger_entry_clears_the_recurrence_end(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    entry = _monthly_rent_checked(prop)
+    entry.recurrence_end_date = datetime.date(2024, 12, 5)
+    entry.save()
+    result = call_tool(
+        write_key, "update_ledger_entry", entry_id=entry.pk, recurrence_end_date=""
+    )
+    entry.refresh_from_db()
+    assert entry.recurrence_end_date is None
+    assert result["checked_occurrences"] == 1
+
+
+@pytest.mark.django_db
+def test_update_property_clears_the_lmnp_start_date(write_key):
+    prop = Property.objects.filter(is_active=True)[0]
+    prop.lmnp_start_date = prop.buying_date + datetime.timedelta(days=30)
+    prop.save()
+    result = call_tool(
+        write_key, "update_property", property_id=prop.pk, lmnp_start_date=""
+    )
+    prop.refresh_from_db()
+    assert prop.lmnp_start_date is None
+    assert result["amortization_start_date"] == prop.buying_date.isoformat()

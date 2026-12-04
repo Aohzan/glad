@@ -70,12 +70,7 @@ def get_amortization_context(property_obj: Property) -> dict:
                 acquisition_fees_breakdown[str(label)] = amount
                 acquisition_fees_total += amount
 
-    # Acquisition fees can only be capitalised when the property was bought in the
-    # year the LMNP activity started (same rule as the reference workbook).
-    fees_capitalizable = (
-        property_obj.lmnp_start_date is None
-        or property_obj.lmnp_start_date.year == property_obj.buying_date.year
-    )
+    fees_capitalizable = property_obj.acquisition_fees_capitalizable
     amortization_init_form = AmortizationInitForm(
         initial={
             "extra_amount": acquisition_fees_total if fees_capitalizable else Decimal(0)
@@ -108,47 +103,24 @@ def get_amortization_context(property_obj: Property) -> dict:
 def initialize_amortization(request: HttpRequest, pk: int) -> HttpResponse:
     """Initialize the standard LMNP amortization components in one click (POST only).
 
-    Creates an AmortizationSetup using the property's buying_value optionally
-    increased by acquisition fees (notary, agency, other), then calls
-    initialize_components() to generate the five standard LMNP assets.
+    Creates or updates the AmortizationSetup of the property, valued at its
+    buying_value plus the acquisition fees to include, then recreates the
+    standard LMNP components (see ``AmortizationSetup.initialize``).
     """
-    from decimal import Decimal
-
-    from moneyed import Money
-
     property_obj = get_object_or_404(Property, pk=pk)
 
     if request.method == "POST":
-        form = AmortizationInitForm(request.POST)
+        form = AmortizationInitForm(request.POST, property_obj=property_obj)
         if form.is_valid():
-            extra_amount = form.cleaned_data["extra_amount"]
-            land_percentage = form.cleaned_data["land_percentage"]
-
-            currency = str(property_obj.currency)
-            base_amount = (
-                property_obj.buying_value.amount
-                if hasattr(property_obj.buying_value, "amount")
-                else Decimal(str(property_obj.buying_value))
-            )
-            total_value = Money(base_amount + extra_amount, currency)
-
-            try:
-                setup = property_obj.amortization_setup  # ty: ignore[missing-attribute]
-                setup.total_value = total_value
-                setup.land_percentage = land_percentage
-                setup.save()
-            except AmortizationSetup.DoesNotExist:
-                setup = AmortizationSetup(
-                    property=property_obj,
-                    total_value=total_value,
-                    land_percentage=land_percentage,
-                )
-                setup.save()
-
-            setup.initialize_components()
+            AmortizationSetup.initialize(property_obj, **form.cleaned_data)
             messages.success(request, _("Default amortization components initialized."))
         else:
-            messages.error(request, _("Invalid form data. Please check the values."))
+            messages.error(
+                request,
+                " ".join(
+                    str(error) for errors in form.errors.values() for error in errors
+                ),
+            )
 
     return redirect(
         reverse("property:detail", kwargs={"pk": pk}) + "#amortization-panel"

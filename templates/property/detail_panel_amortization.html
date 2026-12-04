@@ -37,6 +37,15 @@
           <div class="form-text">{{ amortization_init_form.land_percentage.help_text }}</div>
         </div>
 
+        {# ── Date of entry into service ─────────────────────────────────── #}
+        <div class="col-12 col-md-6">
+          <label class="form-label fw-semibold text-body-secondary small" for="id_service_date">
+            {{ amortization_init_form.service_date.label }}
+          </label>
+          {{ amortization_init_form.service_date }}
+          <div class="form-text">{{ amortization_init_form.service_date.help_text }}</div>
+        </div>
+
         {# ── Acquisition fees ───────────────────────────────────────────── #}
         <div class="col-12">
           <label class="form-label fw-semibold text-body-secondary small" for="id_extra_amount">
@@ -115,6 +124,17 @@
     </div>
   </div>
 </div>
+
+{% if amortization_setup %}
+<p class="small text-body-secondary mb-4">
+  {% translate "Standard components" %}
+  · {{ amortization_setup.total_value.amount|floatformat:0 }} €
+  · {% translate "Land" %} {{ amortization_setup.land_percentage|floatformat:"-2" }} %
+  {% if amortization_setup.service_date %}
+  · {% translate "Date of entry into service" %} {{ amortization_setup.service_date|date:"SHORT_DATE_FORMAT" }}
+  {% endif %}
+</p>
+{% endif %}
 
 {# ── Components table ────────────────────────────────────────────────────── #}
 <div class="card mb-4">
