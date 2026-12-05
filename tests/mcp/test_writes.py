@@ -39,6 +39,9 @@ WRITE_TOOLS = {
     "add_account_value",
     "add_ledger_entry",
     "add_property_value",
+    "add_scpi_dividend",
+    "add_scpi_share_price",
+    "add_scpi_theoretical_value",
     "apply_rent_revision",
     "check_ledger_occurrence",
     "close_lease",
@@ -51,6 +54,7 @@ WRITE_TOOLS = {
     "delete_loan",
     "delete_management_mandate",
     "delete_property_value",
+    "delete_scpi_dividend",
     "give_notice",
     "initialize_amortization",
     "prepare_document_upload",
@@ -60,6 +64,7 @@ WRITE_TOOLS = {
     "save_lease_party",
     "save_loan",
     "save_management_mandate",
+    "save_scpi_investment",
     "set_loan_schedule",
     "uncheck_ledger_occurrence",
     "update_account",
@@ -70,6 +75,7 @@ WRITE_TOOLS = {
     "update_ledger_entry",
     "update_ledger_occurrence",
     "update_property",
+    "update_scpi_dividend",
 }
 
 

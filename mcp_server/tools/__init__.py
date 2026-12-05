@@ -11,6 +11,7 @@ from mcp_server.tools import (
     overview,
     property,
     rental,
+    scpi,
     writes,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "overview",
     "property",
     "rental",
+    "scpi",
     "writes",
 ]
