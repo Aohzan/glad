@@ -28,8 +28,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # semantic-release pushes the release commit and tag with this token.
+          # semantic-release pushes the release commit and tag with this token:
+          # only RELEASE_TOKEN bypasses the required status checks of main.
           persist-credentials: true
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Force correct release branch on workflow sha
         run: git checkout -B "$BRANCH"
@@ -47,7 +49,7 @@ jobs:
       - name: Semantic version release
         id: release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           before="$(git rev-parse HEAD)"
           uv run --no-sync semantic-release -v version
@@ -63,8 +65,8 @@ jobs:
           fi
 
   docker:
-    # Tags pushed with GITHUB_TOKEN do not trigger other workflows,
-    # so the image for the release is built from here.
+    # No workflow runs on tag pushes, so the image for the release is built
+    # from here.
     name: Docker image for release
     needs: release
     if: needs.release.outputs.released == 'true'
