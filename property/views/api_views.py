@@ -14,6 +14,7 @@ from property.models.scpi import SCPI
 from property.services.cashflow import build_balance_sheet
 from property.services.dvf_estimation import estimate_property_value
 from property.services.geocoding import lookup_cadastral_parcel, search_addresses
+from property.services.scpi import fund_summary
 from property.utils import month_end, month_start
 
 
@@ -97,10 +98,6 @@ class SCPIDashboardCardApiView(View):
     """Return data needed to render a single SCPI fund card on the dashboard."""
 
     def get(self, request, pk: int):
-        from property.views.scpi_views import (
-            _compute_fund_data,  # avoid circular import
-        )
-
         fund = (
             SCPI.objects.prefetch_related("share_prices", "investments", "dividends")
             .filter(pk=pk)
@@ -110,7 +107,7 @@ class SCPIDashboardCardApiView(View):
             return JsonResponse({"error": "Not found"}, status=404)
 
         today = datetime.date.today()
-        data = _compute_fund_data(fund, today)
+        data = fund_summary(fund, today)
 
         return JsonResponse(
             {

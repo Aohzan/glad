@@ -4,6 +4,7 @@ import datetime
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from moneyed import Money
 
@@ -15,11 +16,16 @@ from property.models import (
 )
 from property.services.cashflow import build_balance_sheet
 from property.services.loans import (
+    TableRow,
+    computed_table,
     loan_costs_between,
     loan_costs_by_month,
     loan_rows,
     loans_chart_data,
     loans_summary,
+    replace_table,
+    table_warnings,
+    validate_table,
     without_loan_entries,
 )
 from property.services.monthly_flows import monthly_flows
@@ -311,3 +317,52 @@ def test_prefetched_loans_are_read_once(django_assert_num_queries, prop, two_loa
             for month in range(1, 13)
         ]
     assert balances == sorted(balances, reverse=True)
+
+
+# ── Amortization tables ─────────────────────────────────────────────────────
+
+
+def _row(day, capital, interest="10", balance="0") -> TableRow:
+    return TableRow(day, Decimal(capital), Decimal(interest), Decimal(balance))
+
+
+def test_validate_table_accepts_a_valid_table():
+    validate_table([_row(D(2020, 2, 5), "100"), _row(D(2020, 3, 5), "100")])
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([], "No valid rows"),
+        ([_row(D(2020, 2, 5), "-1")], "negative"),
+        ([_row(D(2020, 2, 5), "1"), _row(D(2020, 2, 5), "2")], "Several rows"),
+    ],
+)
+def test_validate_table_refuses(rows, message):
+    with pytest.raises(ValidationError, match=message):
+        validate_table(rows)
+
+
+@pytest.mark.django_db
+def test_replace_table_and_its_warnings(prop):
+    loan = PropertyLoan.objects.create(
+        property=prop,
+        name="Works",
+        start_date=D(2020, 1, 20),
+        end_date=D(2020, 3, 5),
+        first_payment_date=D(2020, 2, 5),
+        original_amount=Money(1000, "EUR"),
+        monthly_payment=Money(505, "EUR"),
+        interest_rate=Decimal(1),
+    )
+    rows = [_row(D(2020, 2, 5), "400", balance="500")]
+    entries = replace_table(loan, rows)
+    assert [e.capital for e in entries] == [Money(400, "EUR")]
+    assert PropertyLoanAmortizationEntry.objects.filter(loan=loan).count() == 1
+    warnings = table_warnings(loan, [*rows, _row(D(2019, 1, 1), "1", balance="2")])
+    assert len(warnings) == 3
+
+    table = computed_table(loan)
+    replace_table(loan, table)
+    assert PropertyLoanAmortizationEntry.objects.filter(loan=loan).count() == len(table)
+    assert table_warnings(loan, table) == []

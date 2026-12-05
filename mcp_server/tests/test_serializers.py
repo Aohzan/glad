@@ -12,7 +12,7 @@ from djmoney.money import Money
 
 from mcp_server.models import ApiKey, McpCallLog
 from mcp_server.serializers import decimal, money, percent, quantity, ref, to_json
-from mcp_server.server import _error_message
+from mcp_server.server import error_message
 
 
 class Color(enum.Enum):
@@ -85,7 +85,7 @@ def test_to_json_of_a_model_is_a_reference(user):
 
 
 def test_error_message_of_a_validation_error():
-    assert _error_message(ValidationError("Too big.")) == "Too big."
-    assert _error_message(ValidationError({"amount": ["Too big."]})) == (
+    assert error_message(ValidationError("Too big.")) == "Too big."
+    assert error_message(ValidationError({"amount": ["Too big."]})) == (
         '{"amount": ["Too big."]}'
     )

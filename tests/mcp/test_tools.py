@@ -333,7 +333,10 @@ def test_get_lease(api_key):
     result = call_tool(api_key, "get_lease", lease_id=lease.pk)
     assert result["id"] == lease.pk
     assert result["periods"]
-    assert result["tenants"]
+    tenant = next(p for p in result["parties"] if p["role"] == "tenant")
+    assert tenant["id"] in {party.pk for party in lease.tenants}
+    assert "rent_revision" in result
+    assert result["documents"] == []
 
 
 @pytest.mark.django_db

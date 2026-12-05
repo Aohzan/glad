@@ -71,7 +71,7 @@ For the leases you manage yourself, without an agency (see [docs/rental.md](docs
 
 ### AI assistants
 
-- [MCP](https://modelcontextprotocol.io) server for Claude Code, Claude Desktop, Cursor…: net worth, accounts, properties, leases, budget and LMNP analyses, pending checks, and entry of values, expenses, received rents and budget lines, see [docs/mcp.md](docs/mcp.md)
+- [MCP](https://modelcontextprotocol.io) server for Claude Code, Claude Desktop, Cursor…: net worth, accounts, properties, leases, SCPI, budget and LMNP analyses, pending checks, and the entry and correction of the data, documents included, see [docs/mcp.md](docs/mcp.md)
 - Read-only or read-write API keys per user, with the log of every call
 
 ### Web application

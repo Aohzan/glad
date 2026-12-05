@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:49+0100\n"
+"POT-Creation-Date: 2026-12-05 21:28+0100\n"
 "PO-Revision-Date: 2025-06-23 12:00+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -878,13 +878,13 @@ msgstr "Propriétaire enregistré."
 #: finance/views/investment_views.py:309 finance/views/investment_views.py:449
 #: finance/views/other_asset_views.py:62 finance/views/saving_views.py:62
 #: finance/views/saving_views.py:88 finance/views/update_views.py:317
-#: property/views/check_views.py:140 property/views/crud_views.py:130
-#: property/views/crud_views.py:308 property/views/crud_views.py:415
-#: property/views/crud_views.py:499 property/views/edit_views.py:53
-#: property/views/edit_views.py:91 property/views/edit_views.py:108
-#: property/views/scpi_views.py:398 property/views/scpi_views.py:446
-#: property/views/scpi_views.py:499 property/views/scpi_views.py:590
-#: property/views/scpi_views.py:639 rental/application_views.py:49
+#: property/views/check_views.py:140 property/views/crud_views.py:134
+#: property/views/crud_views.py:312 property/views/crud_views.py:414
+#: property/views/crud_views.py:498 property/views/edit_views.py:54
+#: property/views/edit_views.py:92 property/views/edit_views.py:109
+#: property/views/scpi_views.py:202 property/views/scpi_views.py:250
+#: property/views/scpi_views.py:303 property/views/scpi_views.py:394
+#: property/views/scpi_views.py:443 rental/application_views.py:49
 #: rental/application_views.py:168 rental/inventory_views.py:75
 #: rental/inventory_views.py:141 rental/uploads.py:36 rental/views.py:202
 #: rental/views.py:317 templates/finance/_form_error_alert.html:4
@@ -1180,7 +1180,7 @@ msgid "budget categories"
 msgstr "catégories de budget"
 
 #: budget/models.py:69 finance/models/other_asset.py:70 mcp_server/forms.py:11
-#: mcp_server/models.py:39 mcp_server/tests/test_serializers.py:62
+#: mcp_server/models.py:43 mcp_server/tests/test_serializers.py:62
 #: notifications/forms.py:15 notifications/models.py:35
 #: property/models/asset.py:52 property/models/asset.py:303
 #: property/models/scpi.py:42 rental/forms.py:167
@@ -2252,7 +2252,7 @@ msgstr "Liquidité"
 msgid "Leave empty to use the default of the category."
 msgstr "Laisser vide pour utiliser la valeur par défaut de la catégorie."
 
-#: finance/models/other_asset.py:113 mcp_server/models.py:43
+#: finance/models/other_asset.py:113 mcp_server/models.py:47
 #: property/models/asset.py:362 property/models/lease.py:25
 #: templates/finance/_edit_account_dates_card.html:25
 #: templates/finance/_status_badge.html:6
@@ -2488,11 +2488,11 @@ msgstr "Une erreur s'est produite lors du chargement des données de graphique"
 #: finance/views/crud_views.py:70 finance/views/investment_views.py:123
 #: finance/views/investment_views.py:350 finance/views/saving_views.py:108
 #: property/views/check_views.py:222 property/views/check_views.py:260
-#: property/views/crud_views.py:74 property/views/crud_views.py:147
-#: property/views/crud_views.py:352 property/views/crud_views.py:437
-#: property/views/scpi_views.py:374 property/views/scpi_views.py:414
-#: property/views/scpi_views.py:460 property/views/scpi_views.py:517
-#: property/views/scpi_views.py:659
+#: property/views/crud_views.py:78 property/views/crud_views.py:151
+#: property/views/crud_views.py:356 property/views/crud_views.py:436
+#: property/views/scpi_views.py:178 property/views/scpi_views.py:218
+#: property/views/scpi_views.py:264 property/views/scpi_views.py:321
+#: property/views/scpi_views.py:463
 msgid "Invalid request method."
 msgstr "Méthode de requête invalide."
 
@@ -2763,25 +2763,33 @@ msgstr ""
 "aussi saisir des valeurs, des dépenses, des loyers reçus et des lignes de "
 "budget."
 
-#: mcp_server/models.py:32
+#: mcp_server/models.py:36
 msgid "API key"
 msgstr "clé d'API"
 
-#: mcp_server/models.py:33 templates/mcp_server/settings.html:31
+#: mcp_server/models.py:37 templates/mcp_server/settings.html:31
 msgid "API keys"
 msgstr "Clés d'API"
 
-#: mcp_server/models.py:42
+#: mcp_server/models.py:46
 msgid "Write access"
 msgstr "Accès en écriture"
 
-#: mcp_server/models.py:86
+#: mcp_server/models.py:90
 msgid "MCP call"
 msgstr "appel MCP"
 
-#: mcp_server/models.py:87
+#: mcp_server/models.py:91
 msgid "MCP calls"
 msgstr "appels MCP"
+
+#: mcp_server/models.py:119
+msgid "document upload"
+msgstr "envoi de document"
+
+#: mcp_server/models.py:120
+msgid "document uploads"
+msgstr "envois de documents"
 
 #: mcp_server/views.py:60
 #, python-format
@@ -4802,6 +4810,46 @@ msgstr "Catégories de recettes (montant positif) :"
 msgid "Expense categories (negative amount):"
 msgstr "Catégories de dépenses (montant négatif) :"
 
+#: property/services/loans.py:269
+msgid "No valid rows found in the file."
+msgstr "Aucune ligne valide trouvée dans le fichier."
+
+#: property/services/loans.py:271
+msgid "The amounts of a table cannot be negative."
+msgstr "Les montants d'un tableau ne peuvent pas être négatifs."
+
+#: property/services/loans.py:275
+#, python-format
+msgid "Several rows are dated %(dates)s: each installment needs its own date."
+msgstr ""
+"Plusieurs lignes sont datées du %(dates)s : chaque échéance doit avoir sa "
+"propre date."
+
+#: property/services/loans.py:320
+#, python-format
+msgid ""
+"The first row starts from %(start)s instead of the loan amount %(amount)s: "
+"the table may miss its first installments."
+msgstr ""
+"La première ligne part de %(start)s au lieu du montant emprunté de "
+"%(amount)s : il manque peut-être les premières échéances du tableau."
+
+#: property/services/loans.py:331
+#, python-format
+msgid ""
+"The last row still owes %(balance)s: the table may miss its last "
+"installments."
+msgstr ""
+"La dernière ligne laisse encore %(balance)s à rembourser : il manque peut-"
+"être les dernières échéances du tableau."
+
+#: property/services/loans.py:340
+#, python-format
+msgid "%(count)d row is dated before the start date of the loan."
+msgid_plural "%(count)d rows are dated before the start date of the loan."
+msgstr[0] "%(count)d ligne est datée d'avant la date de début du prêt."
+msgstr[1] "%(count)d lignes sont datées d'avant la date de début du prêt."
+
 #: property/services/tax_lmnp.py:1469
 msgid "No active loan — not required."
 msgstr "Aucun prêt actif — non requis."
@@ -5073,74 +5121,74 @@ msgstr "Écriture pointée."
 msgid "Entry unchecked."
 msgstr "Pointage annulé."
 
-#: property/views/crud_views.py:43
+#: property/views/crud_views.py:47
 msgid "Property not found."
 msgstr "Propriété introuvable."
 
-#: property/views/crud_views.py:60
+#: property/views/crud_views.py:64
 #, python-format
 msgid "%(name)s not found."
 msgstr "%(name)s introuvable."
 
-#: property/views/crud_views.py:86
+#: property/views/crud_views.py:90
 msgid "Valuation not found."
 msgstr "Évaluation introuvable."
 
-#: property/views/crud_views.py:90
+#: property/views/crud_views.py:94
 msgid "Property valuation deleted successfully."
 msgstr "Évaluation de propriété supprimée avec succès."
 
-#: property/views/crud_views.py:111 property/views/crud_views.py:158
-#: property/views/crud_views.py:208 rental/models.py:177
+#: property/views/crud_views.py:115 property/views/crud_views.py:162
+#: property/views/crud_views.py:212 rental/models.py:177
 #: templates/property/occurrence_checks.html:62
 msgid "Entry"
 msgstr "Écriture"
 
-#: property/views/crud_views.py:125
+#: property/views/crud_views.py:129
 msgid "Entry updated successfully."
 msgstr "Écriture mise à jour avec succès."
 
-#: property/views/crud_views.py:167 property/views/crud_views.py:362
+#: property/views/crud_views.py:171 property/views/crud_views.py:366
 msgid "Entry deleted successfully."
 msgstr "Écriture supprimée avec succès."
 
-#: property/views/crud_views.py:218
+#: property/views/crud_views.py:222
 msgid "Invalid occurrence date."
 msgstr "Date d'occurrence invalide."
 
-#: property/views/crud_views.py:248 property/views/crud_views.py:357
+#: property/views/crud_views.py:252 property/views/crud_views.py:361
 msgid "Invalid scope."
 msgstr "Portée invalide."
 
-#: property/views/crud_views.py:267
+#: property/views/crud_views.py:271
 msgid "Occurrence updated successfully."
 msgstr "Occurrence mise à jour avec succès."
 
-#: property/views/crud_views.py:301
+#: property/views/crud_views.py:305
 msgid "Series updated from this occurrence onwards."
 msgstr "Série mise à jour à partir de cette occurrence."
 
-#: property/views/crud_views.py:366
+#: property/views/crud_views.py:370
 msgid "Occurrence deleted successfully."
 msgstr "Occurrence supprimée avec succès."
 
-#: property/views/crud_views.py:375
+#: property/views/crud_views.py:374
 msgid "Series truncated from this occurrence onwards."
 msgstr "Série tronquée à partir de cette occurrence."
 
-#: property/views/crud_views.py:489
+#: property/views/crud_views.py:488
 msgid "Lease saved."
 msgstr "Bail enregistré."
 
-#: property/views/crud_views.py:520
+#: property/views/crud_views.py:519
 msgid "Lease deleted successfully."
 msgstr "Bail supprimée avec succès."
 
-#: property/views/crud_views.py:540
+#: property/views/crud_views.py:539
 msgid "Mandate saved."
 msgstr "Mandat enregistré."
 
-#: property/views/crud_views.py:554
+#: property/views/crud_views.py:553
 msgid "Mandate deleted successfully."
 msgstr "Mandat supprimé avec succès."
 
@@ -5179,87 +5227,51 @@ msgstr "Impossible d'ajouter l'écriture."
 msgid "Unknown form action."
 msgstr "Action de formulaire inconnue."
 
-#: property/views/edit_views.py:50
+#: property/views/edit_views.py:51
 msgid "Property updated successfully."
 msgstr "Propriété mise à jour avec succès."
 
-#: property/views/edit_views.py:76
+#: property/views/edit_views.py:77
 msgid "Loans updated successfully."
 msgstr "Prêts mis à jour avec succès."
 
-#: property/views/edit_views.py:105
+#: property/views/edit_views.py:106
 msgid "Property created successfully."
 msgstr "Propriété créée avec succès."
 
-#: property/views/edit_views.py:142
+#: property/views/edit_views.py:143
 msgid "No file provided."
 msgstr "Aucun fichier fourni."
 
-#: property/views/edit_views.py:149
+#: property/views/edit_views.py:150
 msgid "Empty file."
 msgstr "Fichier vide."
 
-#: property/views/edit_views.py:173
+#: property/views/edit_views.py:174
 #, python-format
 msgid "Missing columns: %(cols)s"
 msgstr "Colonnes manquantes : %(cols)s"
 
-#: property/views/edit_views.py:192
+#: property/views/edit_views.py:194
 #, python-format
 msgid "Row %(n)d: %(err)s"
 msgstr "Ligne %(n)d : %(err)s"
 
-#: property/views/edit_views.py:211
-msgid "No valid rows found in the file."
-msgstr "Aucune ligne valide trouvée dans le fichier."
-
-#: property/views/edit_views.py:219
-#, python-format
-msgid "Several rows are dated %(dates)s: each installment needs its own date."
-msgstr ""
-"Plusieurs lignes sont datées du %(dates)s : chaque échéance doit avoir sa "
-"propre date."
-
-#: property/views/edit_views.py:230
+#: property/views/edit_views.py:209
 #, python-format
 msgid "%(n)d entries imported."
 msgstr "%(n)d entrée(s) importée(s)."
 
-#: property/views/edit_views.py:257
-#, python-format
-msgid ""
-"The first row starts from %(start)s instead of the loan amount %(amount)s: "
-"the table may miss its first installments."
-msgstr ""
-"La première ligne part de %(start)s au lieu du montant emprunté de "
-"%(amount)s : il manque peut-être les premières échéances du tableau."
-
-#: property/views/edit_views.py:268
-#, python-format
-msgid ""
-"The last row still owes %(balance)s: the table may miss its last "
-"installments."
-msgstr ""
-"La dernière ligne laisse encore %(balance)s à rembourser : il manque peut-"
-"être les dernières échéances du tableau."
-
-#: property/views/edit_views.py:281
-#, python-format
-msgid "%(count)d row is dated before the start date of the loan."
-msgid_plural "%(count)d rows are dated before the start date of the loan."
-msgstr[0] "%(count)d ligne est datée d'avant la date de début du prêt."
-msgstr[1] "%(count)d lignes sont datées d'avant la date de début du prêt."
-
-#: property/views/edit_views.py:300
+#: property/views/edit_views.py:225
 msgid "Cannot generate: the loan has no installment."
 msgstr "Impossible de générer : le prêt n'a aucune échéance."
 
-#: property/views/edit_views.py:321
+#: property/views/edit_views.py:229
 #, python-format
 msgid "%(n)d entries generated."
 msgstr "%(n)d entrée(s) générée(s)."
 
-#: property/views/edit_views.py:332
+#: property/views/edit_views.py:240
 #, python-format
 msgid "%(n)d entries cleared."
 msgstr "%(n)d entrée(s) effacée(s)."
@@ -5311,68 +5323,68 @@ msgid "Rent revised to {rent}; {count} recurring rent series updated."
 msgstr ""
 "Loyer révisé à {rent} ; {count} série(s) de loyers récurrents mise(s) à jour."
 
-#: property/views/scpi_views.py:356
+#: property/views/scpi_views.py:160
 msgid "SCPI updated successfully."
 msgstr "SCPI mis à jour avec succès."
 
-#: property/views/scpi_views.py:358
+#: property/views/scpi_views.py:162
 msgid "SCPI created successfully."
 msgstr "SCPI créé avec succès."
 
-#: property/views/scpi_views.py:379
+#: property/views/scpi_views.py:183
 msgid "SCPI deleted successfully."
 msgstr "SCPI supprimé avec succès."
 
-#: property/views/scpi_views.py:396
+#: property/views/scpi_views.py:200
 msgid "Share price added successfully."
 msgstr "Prix de part ajouté avec succès."
 
-#: property/views/scpi_views.py:420
+#: property/views/scpi_views.py:224
 msgid "Share price deleted successfully."
 msgstr "Prix de part supprimé avec succès."
 
-#: property/views/scpi_views.py:441
+#: property/views/scpi_views.py:245
 msgid "Investment updated successfully."
 msgstr "Investissement mis à jour avec succès."
 
-#: property/views/scpi_views.py:443
+#: property/views/scpi_views.py:247
 msgid "Investment created successfully."
 msgstr "Investissement créé avec succès."
 
-#: property/views/scpi_views.py:466
+#: property/views/scpi_views.py:270
 msgid "Investment deleted successfully."
 msgstr "Investissement supprimé avec succès."
 
-#: property/views/scpi_views.py:494
+#: property/views/scpi_views.py:298
 msgid "Dividend updated successfully."
 msgstr "Dividende mis à jour avec succès."
 
-#: property/views/scpi_views.py:496
+#: property/views/scpi_views.py:300
 msgid "Dividend recorded successfully."
 msgstr "Dividende enregistré avec succès."
 
-#: property/views/scpi_views.py:523
+#: property/views/scpi_views.py:327
 msgid "Dividend deleted successfully."
 msgstr "Dividende supprimé avec succès."
 
-#: property/views/scpi_views.py:582
+#: property/views/scpi_views.py:386
 #, python-brace-format
 msgid "{count} dividend(s) recorded successfully."
 msgstr "{count} dividende(s) enregistré(s) avec succès."
 
-#: property/views/scpi_views.py:587
+#: property/views/scpi_views.py:391
 msgid "No dividends were entered."
 msgstr "Aucun dividende saisi."
 
-#: property/views/scpi_views.py:634
+#: property/views/scpi_views.py:438
 msgid "Theoretical value updated successfully."
 msgstr "Valeur théorique mise à jour avec succès."
 
-#: property/views/scpi_views.py:636
+#: property/views/scpi_views.py:440
 msgid "Theoretical value recorded successfully."
 msgstr "Valeur théorique enregistrée avec succès."
 
-#: property/views/scpi_views.py:667
+#: property/views/scpi_views.py:471
 msgid "Theoretical value deleted successfully."
 msgstr "Valeur théorique supprimée avec succès."
 
