@@ -232,17 +232,31 @@ def update_account(
     institution: str | None = None,
     notes: str | None = None,
     interest_rate: Decimal | None = None,
+    closed_on: datetime.date | Literal[""] | None = None,
 ) -> dict:
     """Change the name, institution, notes or interest rate (savings
     accounts, in percent) of an account; the name and notes of an other
-    asset. The arguments left out keep their value."""
+    asset. *closed_on* closes the account, or records the sale of the other
+    asset, at that date; "" reopens it. The arguments left out keep their
+    value."""
     account = VALUES[kind][1].objects.get(pk=account_id)
+    closing = {}
+    if closed_on is not None:
+        closing = {
+            "is_active": closed_on == "",
+            "sold_date" if kind == "other" else "closing_date": closed_on,
+        }
     if isinstance(account, OtherAsset):
         if institution is not None or interest_rate is not None:
             raise ToolInputError("An other asset has only a name and notes.")
-        fields = {"name": name, "notes": notes}
+        fields = {"name": name, "notes": notes, **closing}
     else:
-        fields = {"name": name, "institution": institution, "commentaire": notes}
+        fields = {
+            "name": name,
+            "institution": institution,
+            "commentaire": notes,
+            **closing,
+        }
         if isinstance(account, SavingAccount):
             fields["interest_rate"] = interest_rate
         elif interest_rate is not None:
@@ -255,6 +269,10 @@ def update_account(
         "institution": getattr(saved, "institution", None) or "",
         "notes": getattr(saved, "commentaire", None) or getattr(saved, "notes", ""),
         "interest_rate": to_json(getattr(saved, "interest_rate", None)),
+        "is_active": saved.is_active,
+        "closed_on": to_json(
+            getattr(saved, "sold_date" if kind == "other" else "closing_date")
+        ),
     }
 
 
@@ -265,11 +283,13 @@ def update_holding(
     asset_class: str | None = None,
     initial_value: Decimal | None = None,
     initial_quantity: Decimal | None = None,
+    is_active: bool | None = None,
 ) -> dict:
     """Change a holding of an investment account: its name, ISIN, asset class
     (one of: {asset_classes}), or its initial value and quantity, from which
-    the purchase price (PRU) and the gain are computed. The arguments left
-    out keep their value."""
+    the purchase price (PRU) and the gain are computed; close it
+    (is_active=false) once it is sold. The arguments left out keep their
+    value."""
     holding = InvestmentAccountHolding.objects.select_related("account").get(
         pk=holding_id
     )
@@ -284,6 +304,7 @@ def update_holding(
             else Money(initial_value, holding.account.currency),
             "initial_quantity": initial_quantity,
             "auto_update_price": None,
+            "is_active": is_active,
         },
         form=InvestmentAccountHoldingForm,
     )
@@ -295,6 +316,7 @@ def update_holding(
         "asset_class": saved.asset_class or "unclassified",
         "initial_value": money(saved.initial_value),
         "initial_quantity": units(saved.initial_quantity),
+        "is_active": saved.is_active,
     }
 
 

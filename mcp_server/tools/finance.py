@@ -141,7 +141,8 @@ def _holding(holding: InvestmentAccountHolding) -> dict:
 def get_account(kind: AccountKind, account_id: int, history: int = 24) -> dict:
     """One account or other asset: its details, its *history* latest values
     and deposits (with their id, origin and source), its holdings (investment
-    accounts) and its annualized return (XIRR, nominal and after inflation)."""
+    accounts; get_holding gives their history) and its annualized return
+    (XIRR, nominal and after inflation)."""
     account = MODELS[kind].objects.get(pk=account_id)
     history = max(1, min(history, 500))
     details = _summary(kind, account, HolderResolver())
@@ -151,7 +152,11 @@ def get_account(kind: AccountKind, account_id: int, history: int = 24) -> dict:
             acquisition_value=money(account.acquisition_value),
             notes=account.notes,
             values=[
-                {"date": to_json(v.value_date), "value": money(v.value)}
+                {
+                    "id": v.pk,
+                    "date": to_json(v.value_date),
+                    "value": money(v.value),
+                }
                 for v in account.values.order_by("-value_date")[:history]
             ],
         )
@@ -174,7 +179,11 @@ def get_account(kind: AccountKind, account_id: int, history: int = 24) -> dict:
         details.update(
             interest_rate=to_json(account.interest_rate),
             values=[
-                {"date": to_json(v.value_date), "value": money(v.value)}
+                {
+                    "id": v.pk,
+                    "date": to_json(v.value_date),
+                    "value": money(v.value),
+                }
                 for v in account.values.order_by("-value_date")[:history]
             ],
         )
@@ -182,7 +191,11 @@ def get_account(kind: AccountKind, account_id: int, history: int = 24) -> dict:
         details.update(
             cash=money(account.current_cash_value),
             cash_values=[
-                {"date": to_json(v.value_date), "value": money(v.value)}
+                {
+                    "id": v.pk,
+                    "date": to_json(v.value_date),
+                    "value": money(v.value),
+                }
                 for v in account.cash_values.order_by("-value_date")[:history]
             ],
             holdings=[

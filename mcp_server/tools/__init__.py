@@ -1,6 +1,7 @@
 """Tools of the MCP server, registered on import."""
 
 from mcp_server.tools import (
+    accounts,
     amortization,
     budget,
     documents,
@@ -16,6 +17,7 @@ from mcp_server.tools import (
 )
 
 __all__ = [
+    "accounts",
     "amortization",
     "budget",
     "documents",
