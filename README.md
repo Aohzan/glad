@@ -141,7 +141,7 @@
 | property/services/\_\_init\_\_.py                          |        0 |        0 |        0 |        0 |    100% |           |
 | property/services/capital\_gain.py                         |      113 |        0 |       28 |        0 |    100% |           |
 | property/services/cashflow.py                              |       75 |        0 |       20 |        1 |     99% | 155-\>162 |
-| property/services/checks.py                                |      104 |        0 |       28 |        0 |    100% |           |
+| property/services/checks.py                                |      108 |        0 |       28 |        0 |    100% |           |
 | property/services/dvf\_estimation.py                       |       87 |        0 |       24 |        0 |    100% |           |
 | property/services/energy.py                                |       44 |        0 |       10 |        0 |    100% |           |
 | property/services/geocoding.py                             |       81 |        0 |       18 |        0 |    100% |           |
@@ -151,10 +151,11 @@
 | property/services/lmnp\_rules.py                           |       33 |        0 |        4 |        0 |    100% |           |
 | property/services/lmnp\_snapshot.py                        |       48 |        2 |       24 |        2 |     94% |    44, 51 |
 | property/services/lmnp\_sources.py                         |       10 |        0 |        0 |        0 |    100% |           |
-| property/services/loans.py                                 |       85 |        0 |       28 |        0 |    100% |           |
+| property/services/loans.py                                 |      128 |        0 |       40 |        0 |    100% |           |
 | property/services/monthly\_flows.py                        |       40 |        0 |        8 |        0 |    100% |           |
 | property/services/rent\_revision.py                        |      130 |        2 |       38 |        2 |     98% |  171, 184 |
 | property/services/report.py                                |       48 |        1 |       24 |        1 |     97% |        90 |
+| property/services/scpi.py                                  |       99 |        7 |       42 |        8 |     89% |40-\>43, 48-57, 62-\>36, 81-\>87, 104-\>108, 117, 120-\>130, 157 |
 | property/services/tax\_lmnp.py                             |      496 |        4 |      154 |        3 |     99% |501-\>509, 508, 648-649, 661 |
 | property/templatetags/\_\_init\_\_.py                      |        0 |        0 |        0 |        0 |    100% |           |
 | property/templatetags/lmnp\_sources.py                     |       12 |        0 |        2 |        0 |    100% |           |
@@ -165,18 +166,18 @@
 | property/utils/progression.py                              |       21 |        0 |        6 |        0 |    100% |           |
 | property/utils/recurrence\_utils.py                        |       32 |        0 |       16 |        0 |    100% |           |
 | property/views/\_\_init\_\_.py                             |       18 |        0 |        0 |        0 |    100% |           |
-| property/views/api\_views.py                               |       86 |        0 |       22 |        1 |     99% |   45-\>49 |
+| property/views/api\_views.py                               |       86 |        0 |       22 |        1 |     99% |   46-\>50 |
 | property/views/check\_views.py                             |      148 |        0 |       54 |        0 |    100% |           |
-| property/views/crud\_views.py                              |      214 |        3 |       68 |        4 |     98% |202, 269-\>304, 352-353, 368-\>377 |
+| property/views/crud\_views.py                              |      211 |        3 |       68 |        4 |     97% |206, 273-\>308, 356-357, 372-\>376 |
 | property/views/csv\_views.py                               |       69 |        0 |       18 |        0 |    100% |           |
 | property/views/detail\_views.py                            |      301 |        4 |       56 |        4 |     98% |294, 296, 336-\>341, 467, 538 |
-| property/views/edit\_views.py                              |      178 |       15 |       58 |        8 |     90% |87, 142-143, 149-150, 165-\>157, 172-175, 183, 190, 211-212, 330-333 |
+| property/views/edit\_views.py                              |      143 |       13 |       48 |        7 |     90% |88, 143-144, 150-151, 166-\>158, 173-176, 183, 192, 238-241 |
 | property/views/fiscal\_views.py                            |      160 |        0 |       36 |        1 |     99% |   71-\>63 |
 | property/views/index\_views.py                             |       70 |        0 |       20 |        2 |     98% |22-\>21, 56-\>60 |
 | property/views/loans\_views.py                             |       26 |        0 |        4 |        0 |    100% |           |
 | property/views/rent\_revision\_views.py                    |       30 |        0 |        6 |        0 |    100% |           |
 | property/views/resale\_views.py                            |       21 |        0 |        2 |        0 |    100% |           |
-| property/views/scpi\_views.py                              |      288 |       18 |      108 |       12 |     91% |62-\>65, 70-79, 84-\>58, 103-\>109, 126-\>130, 139, 142-\>152, 179, 256-269, 288, 553-556, 590 |
+| property/views/scpi\_views.py                              |      194 |       11 |       66 |        4 |     92% |60-73, 92, 357-360, 394 |
 | rental/\_\_init\_\_.py                                     |        0 |        0 |        0 |        0 |    100% |           |
 | rental/application\_views.py                               |       75 |        0 |       18 |        0 |    100% |           |
 | rental/apps.py                                             |       11 |        0 |        0 |        0 |    100% |           |
@@ -209,7 +210,7 @@
 | rental/uploads.py                                          |       18 |        0 |        2 |        0 |    100% |           |
 | rental/urls.py                                             |        9 |        0 |        0 |        0 |    100% |           |
 | rental/views.py                                            |      148 |        0 |       34 |        0 |    100% |           |
-| **TOTAL**                                                  | **14331** |  **147** | **3476** |  **127** | **98%** |           |
+| **TOTAL**                                                  | **14345** |  **145** | **3478** |  **126** | **98%** |           |
 
 
 ## Setup coverage badge
