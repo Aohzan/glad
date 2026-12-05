@@ -250,6 +250,18 @@ def delete_occurrence(
     )
 
 
+def end_series_before(
+    entry: PropertyLedgerEntry, occurrence_date: datetime.date
+) -> None:
+    """End a recurring entry just before *occurrence_date*: that occurrence
+    and the later ones are deleted, with their checks and overrides."""
+    entry.recurrence_end_date = occurrence_date - datetime.timedelta(days=1)
+    entry.save(update_fields=["recurrence_end_date"])
+    PropertyLedgerEntryException.objects.filter(
+        parent_entry=entry, occurrence_date__gte=occurrence_date
+    ).delete()
+
+
 def check_all_up_to(up_to: datetime.date, property_obj: Property | None = None) -> int:
     """Mark every pending occurrence scheduled up to ``up_to`` as checked.
 

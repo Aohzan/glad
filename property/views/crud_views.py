@@ -27,7 +27,11 @@ from property.models import (
     PropertyLedgerEntryException,
     PropertyValue,
 )
-from property.services.checks import delete_occurrence, is_occurrence
+from property.services.checks import (
+    delete_occurrence,
+    end_series_before,
+    is_occurrence,
+)
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -366,12 +370,7 @@ def delete_ledger_entry_occurrence(
         messages.success(request, _("Occurrence deleted successfully."))
 
     elif scope == RECURRENCE_SCOPE_FUTURE:
-        one_day = datetime.timedelta(days=1)
-        entry.recurrence_end_date = occ_date - one_day
-        entry.save(update_fields=["recurrence_end_date"])
-        PropertyLedgerEntryException.objects.filter(
-            parent_entry=entry, occurrence_date__gte=occ_date
-        ).delete()
+        end_series_before(entry, occ_date)
         messages.success(request, _("Series truncated from this occurrence onwards."))
 
     return HttpResponseRedirect(

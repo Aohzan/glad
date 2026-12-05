@@ -1,13 +1,20 @@
 """Loan figures shared by the property pages, all derived from the loan schedules."""
 
 import datetime
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import QuerySet
+from django.utils.formats import date_format, number_format
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from moneyed import Money
 
+from base.services.snapshots import invalidate_from
 from property.models import (
     Property,
     PropertyLedgerEntry,
@@ -223,3 +230,117 @@ def loans_chart_data(
             {"x": _month_x(key), "y": float(totals[key].interest)} for key in months
         ],
     }
+
+
+# ── Amortization tables ─────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class TableRow:
+    """One installment of an amortization table, as the bank prints it."""
+
+    date: datetime.date
+    capital: Decimal
+    interest: Decimal
+    balance: Decimal
+
+
+#: Gap tolerated between a table and the loan amount (bank rounding).
+TABLE_TOLERANCE = Decimal(1)
+
+
+def computed_table(loan: PropertyLoan) -> list[TableRow]:
+    """The table computed from the loan parameters."""
+    return [
+        TableRow(
+            installment.date,
+            installment.principal,
+            installment.interest,
+            installment.balance,
+        )
+        for installment in loan.computed_schedule()
+    ]
+
+
+def validate_table(rows: list[TableRow]) -> None:
+    """Raise a ``ValidationError`` unless every row of a table has its own
+    date and amounts that are not negative."""
+    if not rows:
+        raise ValidationError(_("No valid rows found in the file."))
+    if any(min(row.capital, row.interest, row.balance) < 0 for row in rows):
+        raise ValidationError(_("The amounts of a table cannot be negative."))
+    dates = Counter(row.date for row in rows)
+    if duplicates := sorted(day for day, count in dates.items() if count > 1):
+        raise ValidationError(
+            _("Several rows are dated %(dates)s: each installment needs its own date.")
+            % {"dates": ", ".join(date_format(day) for day in duplicates)}
+        )
+
+
+@transaction.atomic
+def replace_table(
+    loan: PropertyLoan, rows: list[TableRow]
+) -> list[PropertyLoanAmortizationEntry]:
+    """Replace the amortization table of *loan* with *rows*, checked by
+    ``validate_table``."""
+    validate_table(rows)
+    currency = loan.currency
+    entries = [
+        PropertyLoanAmortizationEntry(
+            loan=loan,
+            date=row.date,
+            capital=Money(row.capital, currency),
+            interest=Money(row.interest, currency),
+            remaining_balance_amount=Money(row.balance, currency),
+        )
+        for row in rows
+    ]
+    PropertyLoanAmortizationEntry.objects.filter(loan=loan).delete()
+    PropertyLoanAmortizationEntry.objects.bulk_create(entries)
+    # bulk_create sends no signal: drop the net worth history it changes.
+    invalidate_from(min(row.date for row in rows))
+    return entries
+
+
+def table_warnings(loan: PropertyLoan, rows: list[TableRow]) -> list[str]:
+    """Signs that a table does not cover the whole loan.
+
+    The table replaces the loan parameters everywhere, so a partial one (the
+    remaining installments only, as some banks print them) makes the loan
+    look unpaid before its first row, and leaves out the earlier interest.
+    """
+    rows = sorted(rows, key=lambda row: row.date)
+    first, last = rows[0], rows[-1]
+    amount = loan.original_amount.amount
+    warnings = []
+    start = first.capital + first.balance
+    if abs(start - amount) > TABLE_TOLERANCE:
+        warnings.append(
+            _(
+                "The first row starts from %(start)s instead of the loan amount"
+                " %(amount)s: the table may miss its first installments."
+            )
+            % {
+                "start": number_format(start, 2, force_grouping=True),
+                "amount": number_format(amount, 2, force_grouping=True),
+            }
+        )
+    if last.balance > TABLE_TOLERANCE:
+        warnings.append(
+            _(
+                "The last row still owes %(balance)s: the table may miss its last"
+                " installments."
+            )
+            % {"balance": number_format(last.balance, 2, force_grouping=True)}
+        )
+    early = sum(1 for row in rows if row.date < loan.start_date)
+    if early:
+        warnings.append(
+            ngettext(
+                "%(count)d row is dated before the start date of the loan.",
+                "%(count)d rows are dated before the start date of the loan.",
+                early,
+            )
+            % {"count": early}
+        )
+    return warnings
