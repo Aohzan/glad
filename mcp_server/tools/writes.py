@@ -73,6 +73,7 @@ from property.services.checks import (
 FlowType = Literal["income", "expense"]
 Recurrence = Literal["none", "monthly", "quarterly", "biannual", "yearly"]
 Origin = Literal["unknown", "income", "transfer", "exceptional", "employer"]
+DpeRating = Literal["A", "B", "C", "D", "E", "F", "G"]
 
 #: Form, model and parent field of the value entries of each kind of account.
 VALUES = {
@@ -563,11 +564,19 @@ def update_property(
     other_fees: Decimal | None = None,
     credit_fees: Decimal | None = None,
     lmnp_start_date: datetime.date | Literal[""] | None = None,
+    dpe_rating: DpeRating | Literal[""] | None = None,
+    dpe_date: datetime.date | Literal[""] | None = None,
+    selling_date: datetime.date | Literal[""] | None = None,
+    selling_value: Decimal | None = None,
+    is_active: bool | None = None,
 ) -> dict:
     """Change the purchase of a property (date, price, notary, agency, other
-    and loan fees, in whole units of its currency) or the start date of its
-    LMNP activity ("" clears it: the activity then starts at the purchase).
-    The arguments left out keep their value. The standard amortization
+    and loan fees, in whole units of its currency), the start date of its
+    LMNP activity ("" clears it: the activity then starts at the purchase),
+    its energy rating (DPE class and date of the diagnostic) or its sale
+    (date and price; the loans stop at the sale). A sold property also
+    needs is_active=false to leave the lists and the checks. The arguments
+    left out keep their value; "" clears a date. The standard amortization
     components are not recomputed: get_amortization tells whether they are
     still up to date, initialize_amortization rebuilds them."""
     prop = Property.objects.get(pk=property_id)
@@ -585,6 +594,11 @@ def update_property(
             "other_fees": amount(other_fees),
             "credit_fees": amount(credit_fees),
             "lmnp_start_date": lmnp_start_date,
+            "dpe_rating": dpe_rating,
+            "dpe_date": dpe_date,
+            "selling_date": selling_date,
+            "selling_value": amount(selling_value),
+            "is_active": is_active,
         },
     )
     return {
@@ -600,7 +614,28 @@ def update_property(
         },
         "lmnp_start_date": to_json(saved.lmnp_start_date),
         "amortization_start_date": to_json(saved.amortization_start_date),
+        "dpe_rating": saved.dpe_rating or None,
+        "dpe_date": to_json(saved.dpe_date),
+        "selling_date": to_json(saved.selling_date),
+        "selling_value": money(saved.selling_value),
+        "is_active": saved.is_active,
     }
+
+
+@glad_tool(write=True, destructive=True)
+def delete_property_value(value_id: int, confirm: bool = False) -> dict:
+    """Delete a market value estimate of a property (see valuations in
+    get_property). Without *confirm*, only describe it: show it to the user
+    and call again with confirm=true once they agree."""
+    value = PropertyValue.objects.select_related("property").get(pk=value_id)
+    described = {
+        "id": value.pk,
+        "property": ref(value.property),
+        "date": to_json(value.valuation_date),
+        "value": money(value.value),
+        "source": value.source,
+    }
+    return confirm_delete(value, "valuation", described, confirm)
 
 
 @glad_tool(write=True)
