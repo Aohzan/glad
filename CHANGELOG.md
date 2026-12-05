@@ -2,6 +2,63 @@
 
 <!-- version list -->
 
+## v1.18.0 (2026-12-05)
+
+### Build System
+
+- **deps**: Bump dateparser from 1.5.0 to 1.5.1 ([#130](https://github.com/Aohzan/glad/pull/130),
+  [`4633a77`](https://github.com/Aohzan/glad/commit/4633a77e88e6700e73b1dc0026ff6ce3bb35ad46))
+
+- **deps**: Bump django-axes from 9.0.0 to 9.1.0 ([#139](https://github.com/Aohzan/glad/pull/139),
+  [`2cdaa04`](https://github.com/Aohzan/glad/commit/2cdaa04705ac632ba1dbaa3a6ec72601cc71cd8d))
+
+- **deps**: Bump filelock from 4.2.4 to 4.3.0 ([#145](https://github.com/Aohzan/glad/pull/145),
+  [`71db6ba`](https://github.com/Aohzan/glad/commit/71db6ba53a4adf4b9b0b5780411d6188afcace3a))
+
+### Chores
+
+- **i18n**: Translate the MCP upload and loan table messages
+  ([`747f3ab`](https://github.com/Aohzan/glad/commit/747f3abdeee0da8913e9b7e32f01cebd3a985837))
+
+### Continuous Integration
+
+- Push the release with RELEASE_TOKEN to bypass the main ruleset
+  ([`ee19870`](https://github.com/Aohzan/glad/commit/ee19870fc10f8a609fa83d583d3aee4c7dbcb429))
+
+- Retry the Dependabot merge when the base branch moved
+  ([`6ba706c`](https://github.com/Aohzan/glad/commit/6ba706c2b9155d326676e42dd30960ec1db57b05))
+
+- Run the tests and the coverage gate again
+  ([`ed10d11`](https://github.com/Aohzan/glad/commit/ed10d11f4df14e8cc2bc7481cdabe30f6a838696))
+
+### Documentation
+
+- **mcp**: Document the new tools and the document upload
+  ([`aabb148`](https://github.com/Aohzan/glad/commit/aabb1487805484d056ab4223a33e35fa58b05dfe))
+
+### Features
+
+- **mcp**: Manage accounts, holdings, euro fund rates and budget categories
+  ([`9c073f6`](https://github.com/Aohzan/glad/commit/9c073f6d637903e192589b6a56b2d02ec3ec460e))
+
+- **mcp**: Manage leases and their documents
+  ([`4153539`](https://github.com/Aohzan/glad/commit/4153539fe19c71ec169ac09dac91c0308c90472c))
+
+- **mcp**: Manage loans, single ledger occurrences and property sales
+  ([`68af209`](https://github.com/Aohzan/glad/commit/68af2096d7b122f2323dcfc934fda50c44714143))
+
+- **mcp**: Manage SCPI funds, dividends, prices and investments
+  ([`4abeadf`](https://github.com/Aohzan/glad/commit/4abeadfcb0044866948b8541dab2760410ab6b20))
+
+### Refactoring
+
+- **mcp**: Share the form helpers of the write tools
+  ([`b8fca1c`](https://github.com/Aohzan/glad/commit/b8fca1c58bf4609c4de5f066d7797e3effd4ab64))
+
+- **property**: Move the loan tables, series end and SCPI figures to services
+  ([`5cd9c35`](https://github.com/Aohzan/glad/commit/5cd9c35d0d44d9adafc75cf5c935aff5d877e36e))
+
+
 ## v1.17.0 (2026-12-04)
 
 ### Bug Fixes
