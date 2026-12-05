@@ -15,7 +15,12 @@ from djmoney.money import Money
 
 from mcp_server.serializers import money, percent, ref, to_json
 from mcp_server.server import ToolInputError, glad_tool
-from mcp_server.tools.writes import _edit, _field_data, _save
+from mcp_server.tools.common import (
+    confirm_delete,
+    edit_with_form,
+    field_data,
+    save_form,
+)
 from property.forms import AmortizationAssetForm, AmortizationInitForm
 from property.models import (
     AmortizationAsset,
@@ -179,7 +184,7 @@ def initialize_amortization(
         {
             "extra_amount": str(extra_amount or 0),
             "land_percentage": "" if land_percentage is None else str(land_percentage),
-            **_field_data("service_date", service_date),
+            **field_data("service_date", service_date),
         },
         property_obj=prop,
     )
@@ -243,12 +248,12 @@ def save_amortization_asset(
     }
     if asset_id is not None:
         asset = AmortizationAsset.objects.get(pk=asset_id, property=prop)
-        saved = _edit(asset, AmortizationAssetForm, changes, property_obj=prop)
+        saved = edit_with_form(asset, AmortizationAssetForm, changes, property_obj=prop)
     else:
         data = {}
         for name, value in changes.items():
-            data.update(_field_data(name, value))
-        saved = _save(
+            data.update(field_data(name, value))
+        saved = save_form(
             AmortizationAssetForm(
                 data,
                 instance=AmortizationAsset(property=prop, is_initial_component=False),
@@ -270,7 +275,4 @@ def delete_amortization_asset(asset_id: int, confirm: bool = False) -> dict:
         .get(pk=asset_id)
     )
     described = {"property": ref(asset.property), **_asset(asset)}
-    if not confirm:
-        return {"deleted": False, "asset": described}
-    asset.delete()
-    return {"deleted": True, "asset": described}
+    return confirm_delete(asset, "asset", described, confirm)

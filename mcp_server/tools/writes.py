@@ -11,10 +11,7 @@ import datetime
 from decimal import Decimal
 from typing import Literal
 
-from django import forms
 from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.db import models
 from djmoney.money import Money
 
 from base.choices import AssetClass
@@ -46,6 +43,14 @@ from finance.models.saving_account import (
 from mcp_server.serializers import money, ref, to_json
 from mcp_server.serializers import quantity as units
 from mcp_server.server import ToolInputError, glad_tool
+from mcp_server.tools.common import (
+    confirm_delete,
+    day_of,
+    edit_with_form,
+    money_data,
+    save_form,
+    update_fields,
+)
 from property.forms import (
     PropertyLedgerEntryEditForm,
     PropertyLedgerEntryQuickCreateForm,
@@ -96,71 +101,6 @@ DEPOSITS = {
 }
 
 
-def _save(form: forms.ModelForm):
-    """Save *form*, or raise its errors for the model."""
-    if not form.is_valid():
-        raise ValidationError(
-            {field: list(errors) for field, errors in form.errors.items()}
-        )
-    return form.save()
-
-
-def _money_data(name: str, amount: Decimal, currency: str) -> dict:
-    """Form data of a MoneyField (amount and currency sub-fields)."""
-    return {f"{name}_0": str(amount), f"{name}_1": currency}
-
-
-def _field_data(name: str, value) -> dict:
-    """Form data of one model field value."""
-    if isinstance(value, Money):
-        return _money_data(name, value.amount, str(value.currency))
-    if isinstance(value, bool):
-        return {name: "on"} if value else {}
-    if isinstance(value, datetime.date):
-        return {name: value.isoformat()}
-    if isinstance(value, models.Model):
-        return {name: str(value.pk)}
-    if isinstance(value, list | tuple):
-        return {name: [str(item) for item in value]}
-    return {name: "" if value is None else str(value)}
-
-
-def _current(instance, name: str):
-    """Value of the field *name* of *instance*, as a form takes it."""
-    field = instance._meta.get_field(name)
-    if field.many_to_many:
-        return list(getattr(instance, name).values_list("pk", flat=True))
-    return getattr(instance, name)
-
-
-def _edit(instance, form_class: type[forms.ModelForm], changes: dict, **kwargs):
-    """Save *instance* through *form_class*, the form of its edit page, filled
-    with its current values and the *changes* (None: unchanged)."""
-    data = {}
-    for name in form_class._meta.fields or ():
-        value = changes.get(name)
-        data.update(
-            _field_data(name, _current(instance, name) if value is None else value)
-        )
-    return _save(form_class(data, instance=instance, **kwargs))
-
-
-def _update(instance, fields: dict, form=forms.ModelForm):
-    """Save *instance* with the new values of *fields* (None: unchanged)
-    through a form of *form* restricted to those fields."""
-    form_class = forms.modelform_factory(type(instance), form=form, fields=list(fields))
-    data = {}
-    for name, value in fields.items():
-        data.update(
-            _field_data(name, getattr(instance, name) if value is None else value)
-        )
-    return _save(form_class(data, instance=instance))
-
-
-def _day(value: datetime.date) -> datetime.date:
-    return value.date() if isinstance(value, datetime.datetime) else value
-
-
 def _deposit(deposit) -> dict:
     return {
         "id": deposit.pk,
@@ -187,12 +127,12 @@ def add_account_value(
     parent = parent_model.objects.get(pk=account_id)
     form = form_class(
         {
-            **_money_data("value", value, parent.currency),
+            **money_data("value", value, parent.currency),
             "value_date": date.isoformat(),
         },
         instance=model(**{parent_field: parent}),
     )
-    saved = _save(form)
+    saved = save_form(form)
     return {
         "id": saved.pk,
         "account": ref(parent),
@@ -220,7 +160,7 @@ def add_account_deposit(
     form_class, parent_model, model, update_field = DEPOSITS[kind]
     parent = parent_model.objects.get(pk=account_id)
     same = model.objects.filter(account=parent, amount=Money(amount, parent.currency))
-    duplicate = next((d for d in same if _day(d.deposit_date) == date), None)
+    duplicate = next((d for d in same if day_of(d.deposit_date) == date), None)
     if duplicate is not None:
         raise ToolInputError(
             f"Deposit {duplicate.pk} already has this amount on this day: "
@@ -228,14 +168,14 @@ def add_account_deposit(
             "update_deposit."
         )
     data = {
-        **_money_data("amount", amount, parent.currency),
+        **money_data("amount", amount, parent.currency),
         "deposit_date": date.isoformat(),
         "origin": origin,
         "source": source,
     }
     if update_balance:
         data[update_field] = "on"
-    saved = _save(form_class(data, instance=model(account=parent)))
+    saved = save_form(form_class(data, instance=model(account=parent)))
     return {**_deposit(saved), "account_value": money(parent.get_value())}
 
 
@@ -254,7 +194,7 @@ def update_deposit(
     add_account_value if needed."""
     form_class, _parent_model, model, _update_field = DEPOSITS[kind]
     deposit = model.objects.select_related("account").get(pk=deposit_id)
-    saved = _update(
+    saved = update_fields(
         deposit,
         {
             "amount": None
@@ -280,11 +220,7 @@ def delete_deposit(
     add_account_value if needed."""
     _form_class, _parent_model, model, _update_field = DEPOSITS[kind]
     deposit = model.objects.select_related("account").get(pk=deposit_id)
-    described = _deposit(deposit)
-    if not confirm:
-        return {"deleted": False, "deposit": described}
-    deposit.delete()
-    return {"deleted": True, "deposit": described}
+    return confirm_delete(deposit, "deposit", _deposit(deposit), confirm)
 
 
 @glad_tool(write=True)
@@ -310,7 +246,7 @@ def update_account(
             fields["interest_rate"] = interest_rate
         elif interest_rate is not None:
             raise ToolInputError("Only a savings account has an interest rate.")
-    saved = _update(account, fields)
+    saved = update_fields(account, fields)
     return {
         "id": saved.pk,
         "kind": kind,
@@ -336,7 +272,7 @@ def update_holding(
     holding = InvestmentAccountHolding.objects.select_related("account").get(
         pk=holding_id
     )
-    saved = _update(
+    saved = update_fields(
         holding,
         {
             "name": name,
@@ -395,7 +331,7 @@ def record_trade(
         raise ToolInputError(
             "The quantity and the unit price must be positive, the fees not negative."
         )
-    day = _day(date)
+    day = day_of(date)
     if day > datetime.date.today():
         raise ToolInputError("A trade cannot be in the future.")
     holding = InvestmentAccountHolding.objects.select_related("account").get(
@@ -425,14 +361,14 @@ def record_trade(
     currency = holding.account.currency
     form = InvestmentAccountHoldingHistoryForm(
         {
-            **_money_data("value", round(new_quantity * unit_price, 2), currency),
+            **money_data("value", round(new_quantity * unit_price, 2), currency),
             "valuation_date": at.isoformat(),
             "quantity": str(new_quantity),
-            **_money_data("cash_used", round(cash_used, 2), currency),
+            **money_data("cash_used", round(cash_used, 2), currency),
         },
         instance=InvestmentAccountHoldingHistory(holding=holding),
     )
-    saved = _save(form)
+    saved = save_form(form)
     return {
         "id": saved.pk,
         "holding": ref(holding),
@@ -452,13 +388,13 @@ def add_property_value(property_id: int, value: Decimal, date: datetime.date) ->
     prop = Property.objects.get(pk=property_id)
     form = PropertyValueQuickCreateForm(
         {
-            **_money_data("value", value, prop.currency),
+            **money_data("value", value, prop.currency),
             "valuation_date": date.isoformat(),
             "source": PropertyValue.Source.MANUAL,
         },
     )
     form.instance.property = prop
-    saved = _save(form)
+    saved = save_form(form)
     return {
         "id": saved.pk,
         "property": ref(prop),
@@ -490,7 +426,7 @@ def add_ledger_entry(
     pays back."""
     prop = Property.objects.get(pk=property_id)
     data = {
-        **_money_data("amount", amount, prop.currency),
+        **money_data("amount", amount, prop.currency),
         "flow_type": flow_type,
         "management_category": management_category,
         "entry_date": entry_date.isoformat(),
@@ -508,7 +444,7 @@ def add_ledger_entry(
         data["is_recoverable"] = "on"
     form = PropertyLedgerEntryQuickCreateForm(data, property_obj=prop)
     form.instance.property = prop
-    return _entry(_save(form))
+    return _entry(save_form(form))
 
 
 def _entry(entry: PropertyLedgerEntry) -> dict:
@@ -578,7 +514,7 @@ def update_ledger_entry(
         exceptions.filter(is_checked=True, amount_override__isnull=True).update(
             amount_override=entry.amount
         )
-    saved = _edit(
+    saved = edit_with_form(
         entry,
         PropertyLedgerEntryEditForm,
         {
@@ -606,11 +542,7 @@ def delete_ledger_entry(entry_id: int, confirm: bool = False) -> dict:
     entry = PropertyLedgerEntry.objects.select_related("property", "lease").get(
         pk=entry_id
     )
-    described = _entry(entry)
-    if not confirm:
-        return {"deleted": False, "entry": described}
-    entry.delete()
-    return {"deleted": True, "entry": described}
+    return confirm_delete(entry, "entry", _entry(entry), confirm)
 
 
 # The categories are listed in the descriptions the model reads.
@@ -643,7 +575,7 @@ def update_property(
     def amount(value: Decimal | None) -> Money | None:
         return None if value is None else Money(value, prop.currency)
 
-    saved = _update(
+    saved = update_fields(
         prop,
         {
             "buying_date": buying_date,
@@ -764,13 +696,13 @@ def save_budget_line(
         {
             "category": category_id,
             "label": label,
-            **_money_data("amount", amount, currency),
+            **money_data("amount", amount, currency),
             "person": person_id or "",
             "notes": notes,
         },
         instance=line,
     )
-    saved = _save(form)
+    saved = save_form(form)
     return {
         "id": saved.pk,
         "year": year,

@@ -64,7 +64,7 @@ class ToolInputError(Exception):
     """Invalid input of a tool, reported to the model so it can fix the call."""
 
 
-def _error_message(exc: Exception) -> str:
+def error_message(exc: Exception) -> str:
     if isinstance(exc, ValidationError):
         if hasattr(exc, "error_dict"):
             return json.dumps(exc.message_dict, ensure_ascii=False)
@@ -94,7 +94,7 @@ def _run(func: FunctionType, write: bool, kwargs: dict[str, Any]) -> Any:
         IntegrityError,
     ) as exc:
         log.success = False
-        log.error = _error_message(exc)
+        log.error = error_message(exc)
         raise ToolError(log.error) from exc
     except Exception as exc:
         _LOGGER.exception("MCP tool %s failed", func.__name__)
