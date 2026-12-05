@@ -1,15 +1,19 @@
 """API keys giving an MCP client access to the data, and the log of its calls."""
 
+import datetime
 import hashlib
 import hmac
 import secrets
 
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from base.models import BaseModel
+from base.models import BaseModel, Document
 
 #: Start of every key, so a leaked one is easy to recognise.
 KEY_SCHEME = "glad"
@@ -96,3 +100,71 @@ class McpCallLog(BaseModel):
 
     def __str__(self) -> str:
         return self.tool
+
+
+#: Time an upload reserved by prepare_document_upload stays valid.
+UPLOAD_LIFETIME = datetime.timedelta(minutes=15)
+
+
+class DocumentUpload(BaseModel):
+    """A document reserved through the MCP, whose file is sent apart.
+
+    The model sets the target and the details of the document with a tool,
+    then the client sends the file to ``/mcp/upload/<token>``: the file never
+    goes through the model. The token is used once and expires after
+    ``UPLOAD_LIFETIME``; only its SHA-256 is stored.
+    """
+
+    class Meta:
+        verbose_name = _("document upload")
+        verbose_name_plural = _("document uploads")
+
+    api_key = models.ForeignKey(
+        ApiKey, on_delete=models.CASCADE, related_name="uploads"
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    target = GenericForeignKey("content_type", "object_id")
+    kind = models.CharField(max_length=20, choices=Document.Kind.choices)
+    title = models.CharField(max_length=200, blank=True)
+    valid_until = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    expires_at = models.DateTimeField()
+    document = models.ForeignKey(
+        Document, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return self.title or self.kind
+
+    @classmethod
+    def reserve(
+        cls, api_key: ApiKey, target: models.Model, **details
+    ) -> tuple[DocumentUpload, str]:
+        """Reserve an upload to *target*; returns it with its clear token."""
+        now = timezone.now()
+        cls.objects.filter(expires_at__lt=now).delete()
+        token = secrets.token_urlsafe(32)
+        upload = cls.objects.create(
+            api_key=api_key,
+            token_hash=_hash(token),
+            target=target,
+            expires_at=now + UPLOAD_LIFETIME,
+            **details,
+        )
+        return upload, token
+
+    @classmethod
+    def lookup(cls, token: str) -> DocumentUpload | None:
+        """The upload reserved with *token*, None when unknown."""
+        return (
+            cls.objects.filter(token_hash=_hash(token))
+            .select_related("api_key__user__profile")
+            .first()
+        )
+
+    @property
+    def is_expired(self) -> bool:
+        return self.expires_at < timezone.now()

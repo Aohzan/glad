@@ -35,23 +35,34 @@ from property.services.checks import pending_occurrences
 
 TODAY = datetime.date.today()
 WRITE_TOOLS = {
-    "add_account_value",
     "add_account_deposit",
-    "add_property_value",
+    "add_account_value",
     "add_ledger_entry",
+    "add_property_value",
+    "apply_rent_revision",
     "check_ledger_occurrence",
-    "save_budget_line",
-    "update_deposit",
-    "delete_deposit",
-    "update_account",
-    "update_holding",
-    "record_trade",
-    "update_ledger_entry",
-    "delete_ledger_entry",
-    "update_property",
-    "initialize_amortization",
-    "save_amortization_asset",
+    "close_lease",
     "delete_amortization_asset",
+    "delete_deposit",
+    "delete_document",
+    "delete_lease_party",
+    "delete_ledger_entry",
+    "delete_management_mandate",
+    "give_notice",
+    "initialize_amortization",
+    "prepare_document_upload",
+    "record_trade",
+    "save_amortization_asset",
+    "save_budget_line",
+    "save_lease_party",
+    "save_management_mandate",
+    "update_account",
+    "update_deposit",
+    "update_document",
+    "update_holding",
+    "update_lease",
+    "update_ledger_entry",
+    "update_property",
 }
 
 
@@ -67,7 +78,8 @@ def _listed(key) -> set[str]:
 def test_write_tools_are_hidden_from_a_read_only_key(api_key, write_key):
     assert not WRITE_TOOLS & _listed(api_key)
     assert "list_budget_categories" in _listed(api_key)
-    assert WRITE_TOOLS <= _listed(write_key)
+    # Every tool a read-only key does not see is a known write tool.
+    assert _listed(write_key) - _listed(api_key) == WRITE_TOOLS
 
 
 @pytest.mark.django_db

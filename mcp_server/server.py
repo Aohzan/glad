@@ -15,6 +15,7 @@ from types import FunctionType
 from typing import Any
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, close_old_connections, transaction
 from django.utils import timezone
@@ -33,6 +34,15 @@ _LOGGER = logging.getLogger(__name__)
 current_key: contextvars.ContextVar[ApiKey | None] = contextvars.ContextVar(
     "current_key", default=None
 )
+#: Public URL of the application as the client reached it, without the
+#: trailing slash, set by ``ApiKeyMiddleware``.
+request_base_url: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "request_base_url", default=""
+)
+
+#: Path of the uploads of the files reserved by prepare_document_upload. The
+#: single-use token of the path authenticates them, not the API key.
+UPLOAD_PATH = "/mcp/upload/"
 
 INSTRUCTIONS = """\
 Glad holds the finances and properties of a French household: savings and
@@ -149,8 +159,23 @@ def authenticate(raw: str, meta: dict[str, str]) -> ApiKey | None:
     return key
 
 
+def public_url() -> str:
+    """Public URL of the application: ``APP_URL``, else the scheme and host
+    the client of the request used."""
+    return settings.APP_URL or request_base_url.get()
+
+
+def base_url(scope, headers: dict[str, str]) -> str:
+    """URL of the application as the client reached it."""
+    host = headers.get("host", "localhost")
+    return f"{scope.get('scheme', 'http')}://{host}{scope.get('root_path', '')}"
+
+
 class ApiKeyMiddleware:
-    """Answer 401 unless the request carries ``Authorization: Bearer <key>``."""
+    """Answer 401 unless the request carries ``Authorization: Bearer <key>``.
+
+    The uploads of ``UPLOAD_PATH`` go through: their token authenticates them.
+    """
 
     def __init__(self, app):
         self.app = app
@@ -160,6 +185,10 @@ class ApiKeyMiddleware:
             name.decode("latin-1").lower(): value.decode("latin-1")
             for name, value in scope["headers"]
         }
+        path = scope["path"].removeprefix(scope.get("root_path", ""))
+        if path.startswith(UPLOAD_PATH):
+            await self.app(scope, receive, send)
+            return
         scheme, _sep, raw = headers.get("authorization", "").partition(" ")
         key = None
         if scheme.lower() == "bearer" and raw.strip():
@@ -172,9 +201,11 @@ class ApiKeyMiddleware:
             await _send_unauthorized(send)
             return
         token = current_key.set(key)
+        url_token = request_base_url.set(base_url(scope, headers))
         try:
             await self.app(scope, receive, send)
         finally:
+            request_base_url.reset(url_token)
             current_key.reset(token)
 
 

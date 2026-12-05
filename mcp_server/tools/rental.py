@@ -4,8 +4,10 @@ import datetime
 
 from mcp_server.serializers import decimal, money, ref, to_json
 from mcp_server.server import glad_tool
+from mcp_server.tools.documents import document_json
+from mcp_server.tools.leases import lease_terms, party_json, rent_revision_json
 from property.models import Lease
-from rental.services.compliance import issues, lease_checks
+from rental.services.compliance import documents_by_lease, issues, lease_checks
 from rental.services.dashboard import lease_rows
 from rental.services.payments import arrears, lease_periods
 
@@ -52,34 +54,22 @@ def list_leases() -> list[dict]:
 
 @glad_tool()
 def get_lease(lease_id: int) -> dict:
-    """One lease: terms, tenants and guarantors, the latest rent periods with
-    what was paid, the arrears and the checklist (documents, insurance,
-    deposit, rent revision…)."""
+    """One lease: terms, tenants and guarantors, the next IRL rent revision,
+    the documents of the lease and the diagnostics of its property, the
+    latest rent periods with what was paid, the arrears and the checklist
+    (documents, insurance, deposit, rent revision…)."""
     today = datetime.date.today()
     lease = Lease.objects.select_related("property").get(pk=lease_id)
     periods = lease_periods(lease, today)
     managed = lease.mandate_on(today) is not None
-    checks = [] if managed else lease_checks(lease, today=today)
+    documents = documents_by_lease([lease])[lease.pk]
+    checks = [] if managed else lease_checks(lease, documents, today=today)
     return {
-        "id": lease.pk,
-        "name": lease.name,
-        "property": ref(lease.property),
-        "type": lease.lease_type,
-        "status": lease.status,
-        "start_date": lease.start_date.isoformat(),
-        "end_date": to_json(lease.end_date),
-        "notice_date": to_json(lease.notice_date),
-        "duration_months": lease.duration_months,
-        "periodicity": lease.periodicity,
-        "payment_day": lease.payment_day,
-        "rent": money(lease.rent_amount),
-        "charges": money(lease.charges_amount),
-        "charges_mode": lease.charges_mode,
-        "deposit": money(lease.deposit_amount),
-        "last_rent_revision_date": to_json(lease.last_rent_revision_date),
-        "tenants": [str(party) for party in lease.tenants],
-        "guarantors": [str(party) for party in lease.guarantors],
-        "notes": lease.notes,
+        **lease_terms(lease),
+        "parties": [party_json(p) for p in (*lease.tenants, *lease.guarantors)],
+        "rent_revision": rent_revision_json(lease, today),
+        "documents": [document_json(d) for d in documents.lease],
+        "property_documents": [document_json(d) for d in documents.property],
         "managed_by_agency": managed,
         "arrears": decimal(arrears(periods)),
         "periods": [_period(period) for period in periods[:PERIODS]],

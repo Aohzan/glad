@@ -3,7 +3,9 @@
 from mcp_server.tools import (
     amortization,
     budget,
+    documents,
     finance,
+    leases,
     overview,
     property,
     rental,
@@ -13,7 +15,9 @@ from mcp_server.tools import (
 __all__ = [
     "amortization",
     "budget",
+    "documents",
     "finance",
+    "leases",
     "overview",
     "property",
     "rental",

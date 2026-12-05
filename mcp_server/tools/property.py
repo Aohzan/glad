@@ -5,7 +5,14 @@ from typing import Any
 
 from mcp_server.serializers import decimal, money, ref, to_json
 from mcp_server.server import ToolInputError, glad_tool
-from property.models import Lease, Property, PropertyLedgerEntry, PropertyLoan
+from mcp_server.tools.leases import mandate_json
+from property.models import (
+    Lease,
+    ManagementMandate,
+    Property,
+    PropertyLedgerEntry,
+    PropertyLoan,
+)
 from property.services import tax_lmnp
 from property.services.cashflow import ledger_totals_by_category
 from property.services.loans import loan_rows
@@ -13,6 +20,8 @@ from property.services.monthly_flows import monthly_flows
 
 #: Most ledger occurrences returned by one call.
 MAX_OCCURRENCES = 500
+#: Latest valuations returned by get_property.
+VALUATIONS = 10
 
 
 def _summary(prop: Property, today: datetime.date) -> dict:
@@ -47,9 +56,10 @@ def list_properties(include_sold: bool = False) -> list[dict]:
 
 @glad_tool()
 def get_property(property_id: int) -> dict:
-    """One property: purchase, address, energy rating, loans with their
-    remaining balance, median monthly flows, leases, and the ledger totals by
-    category of the current year."""
+    """One property: purchase, sale, address, energy rating, its latest
+    valuations, loans with their remaining balance (get_loan gives their
+    schedule), management mandates, median monthly flows, leases, and the
+    ledger totals by category of the current year."""
     today = datetime.date.today()
     prop = Property.objects.get(pk=property_id)
     loans = (
@@ -77,6 +87,21 @@ def get_property(property_id: int) -> dict:
         "dpe_rating": prop.dpe_rating,
         "dpe_date": to_json(prop.dpe_date),
         "lmnp_start_date": to_json(prop.lmnp_start_date),
+        "valuations": [
+            {
+                "id": value.pk,
+                "date": to_json(value.valuation_date),
+                "value": money(value.value),
+                "source": value.source,
+            }
+            for value in prop.property_values.order_by("-valuation_date")[:VALUATIONS]
+        ],
+        "mandates": [
+            mandate_json(mandate)
+            for mandate in ManagementMandate.objects.filter(property=prop).order_by(
+                "-start_date"
+            )
+        ],
         "monthly_flows": to_json(monthly_flows(prop, today)),
         "loans": [
             {
