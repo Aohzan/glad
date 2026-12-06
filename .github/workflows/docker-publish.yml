@@ -6,6 +6,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      ref:
+        # Rebuilds the image of a release whose Release run failed after
+        # pushing its tag. Empty: build the selected branch.
+        description: Git tag to build and publish (e.g. v1.2.0), optional
+        required: false
+        type: string
   workflow_call:
     inputs:
       ref:
