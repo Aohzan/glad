@@ -26,7 +26,7 @@ dependencies = [
     "python-dateutil>=4.0.0",
     "django-tasks-db>=0.13.0",
     "cryptography>=50.0.2",
-    "apprise>=2.2.0",
+    "apprise>=2.3.0",
     "mcp>=2.3.0", # MCP server of the AI assistants
     "django-axes>=9.1.0", # Lockout after repeated failed logins
 ]
