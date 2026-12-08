@@ -12,7 +12,7 @@
     "apexcharts": "8.9.1",
     "bootstrap": "5.3.9",
     "leaflet": "1.9.4",
-    "lucide-static": "1.78.0",
+    "lucide-static": "1.84.0",
     "luxon": "3.7.2",
     "multi-select-dropdown-js": "^1.0.4",
     "simple-datatables": "^10.4.0"
