@@ -652,7 +652,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.1.0" },
     { name = "python-semantic-release", marker = "extra == 'build'", specifier = ">=10.0" },
     { name = "pyyaml", specifier = ">=6.0.4" },
-    { name = "servestatic", specifier = ">=4.4.1" },
+    { name = "servestatic", specifier = ">=4.5.0" },
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "webauthn", specifier = ">=2.1.0" },
     { name = "yfinance", specifier = ">=1.8.0" },
@@ -1665,14 +1665,14 @@ wheels = [
 
 [[package]]
 name = "servestatic"
-version = "4.4.1"
+version = "4.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asgiref" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6e/ec/e1ccefa0486275259f19e211ad537db666563764ccd5966a8579de691725/servestatic-4.4.1.tar.gz", hash = "sha256:c2fc2705999a612e8efc759d6a05ee9266f2ae82befd4f33056522f43cbb733a", size = 36915, upload-time = "2026-11-14T08:47:17.54Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/34/6c2c66eacc46c2b1f87aad5d280c196d0047f4d995e7b779ff55e8394734/servestatic-4.5.0.tar.gz", hash = "sha256:457156ac44a70cd8a747e0e6dc2749a0c798ad51ad197f097692bbc1e58335a1", size = 39805, upload-time = "2026-11-23T10:58:32.929Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/17/44/7829f23919345ad2e7c05ff2bdec16ca124c122d0fae403910f5af1294f2/servestatic-4.4.1-py3-none-any.whl", hash = "sha256:89bc3147387d3a6f06c905d6e2a859a8fec051131614795ce62f63918de7c4c4", size = 43818, upload-time = "2026-11-14T08:47:16.328Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/14/6624e85730e31a65c1665fe1b29fa96c296692ae4509c386a3f4187d4bfa/servestatic-4.5.0-py3-none-any.whl", hash = "sha256:0d7c6ab557a58d0b01c99047903411ff1dd314694ec291e1d2a0b56231e8ac30", size = 46899, upload-time = "2026-11-23T10:58:31.768Z" },
 ]
 
 [[package]]
