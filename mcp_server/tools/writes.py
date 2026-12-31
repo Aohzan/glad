@@ -327,6 +327,53 @@ update_holding.__doc__ = (update_holding.__doc__ or "").replace(
 glad_tool(write=True)(update_holding)
 
 
+@glad_tool(write=True)
+def add_holding_value(
+    holding_id: int,
+    value: Decimal,
+    date: datetime.date,
+    quantity: Decimal | None = None,
+) -> dict:
+    """Record the total value of a holding (a fund, an ETF, a euro fund…) at
+    *date*, in the currency of its account, without any purchase or sale: the
+    account cash never changes. *quantity* is the number of units held; left
+    out, the latest quantity known at that date is kept (none for a euro
+    fund). A value replaces the latest history entry of the same day; when
+    that entry is a trade, the cash it used is kept. Record a purchase or a
+    sale with record_trade."""
+    if date > datetime.date.today():
+        raise ToolInputError("A value cannot be in the future.")
+    holding = InvestmentAccountHolding.objects.select_related("account").get(
+        pk=holding_id
+    )
+    existing = (
+        InvestmentAccountHoldingHistory.objects.filter(
+            holding=holding, valuation_date__date=date
+        )
+        .order_by("-valuation_date")
+        .first()
+    )
+    # At midnight, so that a trade recorded later on the same day follows it.
+    entry = existing or InvestmentAccountHoldingHistory(
+        holding=holding,
+        valuation_date=datetime.datetime.combine(date, datetime.time.min),
+        quantity=holding.get_quantity(date),
+    )
+    saved = edit_with_form(
+        entry,
+        InvestmentAccountHoldingHistoryForm,
+        {"value": Money(value, holding.account.currency), "quantity": quantity},
+    )
+    return {
+        "id": saved.pk,
+        "holding": ref(holding),
+        "date": to_json(saved.valuation_date),
+        "quantity": units(saved.quantity),
+        "value": money(saved.value),
+        "replaced": existing is not None,
+    }
+
+
 def _trade_time(date: datetime.date) -> datetime.datetime:
     """Time of a trade on *date*: now for today, else the end of that day,
     after the values entered on the same day."""
@@ -343,13 +390,17 @@ def record_trade(
     unit_price: Decimal,
     date: datetime.date,
     fees: Decimal = Decimal(0),
+    update_cash: bool = True,
 ) -> dict:
     """Record a purchase or a sale of *quantity* units of an existing holding
     at *unit_price*, as the history page of the holding does: a new entry
     with the new quantity valued at *unit_price*, and the account cash
     debited of quantity × unit_price + fees (buy) or credited of
-    quantity × unit_price − fees (sell). The purchase price (PRU, initial
-    value) is left unchanged: correct it with update_holding if needed."""
+    quantity × unit_price − fees (sell). For a back-dated trade that the
+    recorded cash balances already include, *update_cash*=false leaves the
+    cash unchanged. *cash_after* is the cash at the date of the trade. The
+    purchase price (PRU, initial value) is left unchanged: correct it with
+    update_holding if needed."""
     if quantity <= 0 or unit_price <= 0 or fees < 0:
         raise ToolInputError(
             "The quantity and the unit price must be positive, the fees not negative."
@@ -382,6 +433,8 @@ def record_trade(
     amount = quantity * unit_price
     cash_used = amount + fees if side == "buy" else -(amount - fees)
     currency = holding.account.currency
+    entry = InvestmentAccountHoldingHistory(holding=holding)
+    entry.update_account_cash = update_cash
     form = InvestmentAccountHoldingHistoryForm(
         {
             **money_data("value", round(new_quantity * unit_price, 2), currency),
@@ -389,7 +442,7 @@ def record_trade(
             "quantity": str(new_quantity),
             **money_data("cash_used", round(cash_used, 2), currency),
         },
-        instance=InvestmentAccountHoldingHistory(holding=holding),
+        instance=entry,
     )
     saved = save_form(form)
     return {
@@ -400,7 +453,7 @@ def record_trade(
         "quantity_before": units(held),
         "quantity_after": units(saved.quantity),
         "value": money(saved.value),
-        "cash_change": money(-saved.cash_used),
+        "cash_change": money(-saved.cash_used if update_cash else Money(0, currency)),
         "cash_after": money(holding.account.get_cash_value(max_date=at)),
     }
 

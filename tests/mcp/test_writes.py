@@ -38,6 +38,7 @@ WRITE_TOOLS = {
     "add_account_deposit",
     "add_account_value",
     "add_holding",
+    "add_holding_value",
     "add_ledger_entry",
     "add_property_value",
     "add_scpi_dividend",
@@ -873,6 +874,156 @@ def test_record_trade_buy_then_sell(write_key, traded_holding):
         InvestmentAccountHoldingHistory.objects.filter(holding=traded_holding).count()
         == 2
     )
+
+
+@pytest.mark.django_db
+def test_record_trade_can_leave_the_cash_unchanged(write_key, traded_holding):
+    account = traded_holding.account
+    five_days_ago = TODAY - datetime.timedelta(days=5)
+    InvestmentAccountCash.objects.filter(account=account).delete()
+    for days, amount in ((10, 1000), (2, 880)):
+        InvestmentAccountCash.objects.create(
+            account=account,
+            value=Money(amount, account.currency),
+            value_date=TODAY - datetime.timedelta(days=days),
+        )
+    before = list(account.cash_values.values_list("value_date", "value"))
+    result = call_tool(
+        write_key,
+        "record_trade",
+        holding_id=traded_holding.pk,
+        side="buy",
+        quantity="2",
+        unit_price="60",
+        date=five_days_ago.isoformat(),
+        update_cash=False,
+    )
+    assert result["quantity_after"] == "12"
+    assert result["cash_change"]["amount"] == "0"
+    assert result["cash_after"]["amount"] == "1000"
+    assert list(account.cash_values.values_list("value_date", "value")) == before
+    # The history still tells what the trade cost.
+    entry = InvestmentAccountHoldingHistory.objects.get(pk=result["id"])
+    assert entry.cash_used.amount == 120
+
+
+@pytest.mark.django_db
+def test_add_holding_value_keeps_the_quantity_and_the_cash(write_key, traded_holding):
+    account = traded_holding.account
+    before = list(account.cash_values.values_list("value_date", "value"))
+    day = TODAY - datetime.timedelta(days=5)
+    first = call_tool(
+        write_key,
+        "add_holding_value",
+        holding_id=traded_holding.pk,
+        value="612.34",
+        date=day.isoformat(),
+    )
+    assert first["replaced"] is False
+    assert first["quantity"] == "10"
+    assert first["value"] == {"amount": "612.34", "currency": account.currency}
+    second = call_tool(
+        write_key,
+        "add_holding_value",
+        holding_id=traded_holding.pk,
+        value="650",
+        date=day.isoformat(),
+        quantity="10.5",
+    )
+    assert second["replaced"] is True
+    assert second["id"] == first["id"]
+    (entry,) = InvestmentAccountHoldingHistory.objects.filter(holding=traded_holding)
+    assert entry.valuation_date == datetime.datetime.combine(day, datetime.time.min)
+    assert entry.value.amount == 650
+    assert entry.quantity == Decimal("10.5")
+    assert entry.cash_used is None
+    # A later value keeps the quantity of the previous one.
+    later = call_tool(
+        write_key,
+        "add_holding_value",
+        holding_id=traded_holding.pk,
+        value="660",
+        date=TODAY.isoformat(),
+    )
+    assert later["quantity"] == "10.5"
+    assert traded_holding.value.amount == 660
+    assert list(account.cash_values.values_list("value_date", "value")) == before
+
+
+@pytest.mark.django_db
+def test_add_holding_value_on_the_day_of_a_trade(write_key, traded_holding):
+    account = traded_holding.account
+    day = (TODAY - datetime.timedelta(days=5)).isoformat()
+    holding_id = traded_holding.pk
+    call_tool(
+        write_key, "add_holding_value", holding_id=holding_id, value="600", date=day
+    )
+    trade = call_tool(
+        write_key,
+        "record_trade",
+        holding_id=holding_id,
+        side="buy",
+        quantity="2",
+        unit_price="60",
+        date=day,
+    )
+    before = list(account.cash_values.values_list("value_date", "value"))
+    result = call_tool(
+        write_key, "add_holding_value", holding_id=holding_id, value="725", date=day
+    )
+    # The trade is the latest entry of the day: it takes the value.
+    assert result["id"] == trade["id"]
+    assert result["quantity"] == "12"
+    assert result["date"] == trade["date"]
+    entry = InvestmentAccountHoldingHistory.objects.get(pk=trade["id"])
+    assert entry.cash_used.amount == 120
+    assert traded_holding.value.amount == 725
+    assert list(account.cash_values.values_list("value_date", "value")) == before
+
+
+@pytest.mark.django_db
+def test_add_holding_value_of_a_euro_fund(write_key):
+    account = InvestmentAccount.objects.filter(is_active=True)[0]
+    euro_fund = InvestmentAccountHolding.objects.create(
+        account=account,
+        name="Euro fund",
+        asset_class=AssetClass.EURO_FUND,
+        initial_value=Money(1000, account.currency),
+        initial_valuation_date=TODAY - datetime.timedelta(days=100),
+    )
+    for value in ("1010", "1020"):
+        result = call_tool(
+            write_key,
+            "add_holding_value",
+            holding_id=euro_fund.pk,
+            value=value,
+            date=TODAY.isoformat(),
+        )
+        assert result["quantity"] is None
+    (entry,) = InvestmentAccountHoldingHistory.objects.filter(holding=euro_fund)
+    assert entry.quantity is None
+    assert euro_fund.value.amount == 1020
+
+
+@pytest.mark.django_db
+def test_add_holding_value_refuses_invalid_calls(api_key, write_key, traded_holding):
+    valid = {
+        "holding_id": traded_holding.pk,
+        "value": "600",
+        "date": TODAY.isoformat(),
+    }
+    tomorrow = (TODAY + datetime.timedelta(days=1)).isoformat()
+    for key, arguments, message in (
+        (api_key, {}, "read-only"),
+        (write_key, {"holding_id": 999999}, "Not found"),
+        (write_key, {"date": tomorrow}, "future"),
+        (write_key, {"value": "1e20"}, "value"),
+    ):
+        with pytest.raises(ToolFailed, match=message):
+            call_tool(key, "add_holding_value", **(valid | arguments))
+    assert not InvestmentAccountHoldingHistory.objects.filter(
+        holding=traded_holding
+    ).exists()
 
 
 @pytest.mark.django_db
