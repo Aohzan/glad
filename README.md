@@ -88,7 +88,7 @@
 | finance/forms.py                                           |      193 |        1 |       34 |        2 |     99% |535-\>546, 541 |
 | finance/jobs.py                                            |       85 |        0 |       32 |        0 |    100% |           |
 | finance/models/base.py                                     |      116 |        0 |       16 |        0 |    100% |           |
-| finance/models/investment\_account.py                      |      223 |        2 |       40 |        0 |     99% |  482, 537 |
+| finance/models/investment\_account.py                      |      224 |        2 |       40 |        0 |     99% |  485, 540 |
 | finance/models/other\_asset.py                             |       77 |        0 |        2 |        0 |    100% |           |
 | finance/models/saving\_account.py                          |       73 |        0 |       12 |        0 |    100% |           |
 | finance/notifications.py                                   |       56 |        0 |       28 |        0 |    100% |           |
@@ -210,7 +210,7 @@
 | rental/uploads.py                                          |       18 |        0 |        2 |        0 |    100% |           |
 | rental/urls.py                                             |        9 |        0 |        0 |        0 |    100% |           |
 | rental/views.py                                            |      148 |        0 |       34 |        0 |    100% |           |
-| **TOTAL**                                                  | **14345** |  **145** | **3478** |  **126** | **98%** |           |
+| **TOTAL**                                                  | **14346** |  **145** | **3478** |  **126** | **98%** |           |
 
 
 ## Setup coverage badge
