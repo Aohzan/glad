@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 21:28+0100\n"
+"POT-Creation-Date: 2027-01-01 00:58+0100\n"
 "PO-Revision-Date: 2025-06-23 12:00+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -703,7 +703,7 @@ msgid "For a certificate or a diagnostic that expires."
 msgstr "Pour une attestation ou un diagnostic qui expire."
 
 #: base/models.py:294 budget/models.py:199 budget/models.py:265
-#: finance/models/investment_account.py:510 finance/models/other_asset.py:115
+#: finance/models/investment_account.py:513 finance/models/other_asset.py:115
 #: property/models/asset.py:1124 property/models/fiscal.py:42
 #: property/models/scpi.py:73 property/models/scpi.py:596 rental/models.py:144
 #: templates/budget/year_detail.html:183
@@ -1117,7 +1117,7 @@ msgid "None (top level)"
 msgstr "Aucune (premier niveau)"
 
 #: budget/forms.py:116 budget/models.py:197 budget/models.py:240
-#: finance/models/investment_account.py:503 templates/budget/index.html:51
+#: finance/models/investment_account.py:506 templates/budget/index.html:51
 #: templates/budget/year_detail.html:10 templates/budget/year_detail.html:144
 #: templates/finance/_euro_fund_rates_panel.html:33
 #: templates/property/detail_panel_amortization.html:253
@@ -2155,27 +2155,27 @@ msgstr ""
 "Montant de liquidités utilisé pour cette transaction (sera déduit du compte "
 "en espèces)"
 
-#: finance/models/investment_account.py:489
+#: finance/models/investment_account.py:492
 msgid "euro fund rate"
 msgstr "taux de fonds euros"
 
-#: finance/models/investment_account.py:490
+#: finance/models/investment_account.py:493
 msgid "euro fund rates"
 msgstr "taux de fonds euros"
 
-#: finance/models/investment_account.py:507
+#: finance/models/investment_account.py:510
 msgid "Credited rate (%)"
 msgstr "Taux servi (%)"
 
-#: finance/models/investment_account.py:508
+#: finance/models/investment_account.py:511
 msgid "Rate net of management fees, before social charges."
 msgstr "Taux net de frais de gestion, avant prélèvements sociaux."
 
-#: finance/models/investment_account.py:523
+#: finance/models/investment_account.py:526
 msgid "market close"
 msgstr "cours de clôture"
 
-#: finance/models/investment_account.py:524
+#: finance/models/investment_account.py:527
 msgid "market closes"
 msgstr "cours de clôture"
 

@@ -203,7 +203,8 @@ def add_holding(
     the quantity bought and its total cost (fees included) as
     *initial_quantity* and *initial_value* at *initial_valuation_date*; the
     account cash is not debited: lower it with add_account_value. Later
-    purchases and sales go through record_trade. *asset_class* is one of:
+    purchases and sales go through record_trade, later values through
+    add_holding_value. *asset_class* is one of:
     {asset_classes}. *fees* are the yearly fees in percent;
     *auto_update_price* updates the price from the market, which needs the
     *isin*."""
@@ -358,7 +359,8 @@ def delete_account_value(
 @glad_tool(write=True, destructive=True)
 def delete_holding_history(history_id: int, confirm: bool = False) -> dict:
     """Delete a history entry of a holding (a value or a trade, see
-    get_holding) entered by mistake. The cash a trade debited or credited is
+    get_holding) entered by mistake; to correct a value, add_holding_value on
+    the same date replaces it. The cash a trade debited or credited is
     not restored: correct it with add_account_value. Without *confirm*, only
     describe it: show it to the user and call again with confirm=true once
     they agree."""

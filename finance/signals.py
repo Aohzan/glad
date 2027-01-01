@@ -81,8 +81,9 @@ create_investment_account_cash_on_deposit = receiver(
 def subtract_cash_on_holding_transaction(
     sender, instance, created, raw=False, **kwargs
 ):
-    """Subtract the specified cash amount from account cash when cash_used is provided."""
-    if created and not raw and instance.cash_used:
+    """Subtract the specified cash amount from account cash when cash_used is
+    provided, unless the entry leaves the cash unchanged."""
+    if created and not raw and instance.cash_used and instance.update_account_cash:
         instance.holding.account.subtract_cash(
             amount=instance.cash_used,
             at_date=instance.valuation_date,

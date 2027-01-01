@@ -472,6 +472,9 @@ class InvestmentAccountHoldingHistory(BaseModel):
             "Amount of cash used for this transaction (will be subtracted from account cash)"
         ),
     )
+    #: Not stored: set it to False before creating the entry of a transaction
+    #: whose cash_used is already in the recorded cash balances.
+    update_account_cash = True
 
     def __str__(self) -> str:
         """String representation of the InvestmentAccountHoldingValue model."""

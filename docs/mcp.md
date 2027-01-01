@@ -50,7 +50,7 @@ Serve the application over HTTPS: the reverse proxy must also protect `/mcp` and
 | Domain | Tools |
 | --- | --- |
 | Accounts | `create_account`, `update_account` (closing or sale included), `add_account_value`, `delete_account_value`, `add_account_deposit`, `update_deposit`, `delete_deposit` |
-| Holdings | `add_holding`, `update_holding`, `delete_holding`, `record_trade`, `delete_holding_history`, `save_euro_fund_rate`, `delete_euro_fund_rate` |
+| Holdings | `add_holding`, `update_holding`, `delete_holding`, `add_holding_value` (value at a date, cash unchanged), `record_trade` (cash updated unless `update_cash` is false), `delete_holding_history`, `save_euro_fund_rate`, `delete_euro_fund_rate` |
 | Properties | `update_property` (purchase, LMNP start, DPE, sale), `add_property_value`, `delete_property_value`, `save_management_mandate`, `delete_management_mandate` |
 | Loans | `save_loan`, `delete_loan`, `set_loan_schedule` (amortization table read from the bank, or computed from the terms) |
 | Ledger | `add_ledger_entry`, `update_ledger_entry`, `delete_ledger_entry`, `check_ledger_occurrence`, `uncheck_ledger_occurrence`, `update_ledger_occurrence`, `delete_ledger_occurrence` (this one or this one and the later ones) |
