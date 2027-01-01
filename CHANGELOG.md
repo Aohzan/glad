@@ -2,6 +2,81 @@
 
 <!-- version list -->
 
+## v1.19.0 (2027-01-01)
+
+### Build System
+
+- **deps**: Bump @fontsource-variable/figtree from 5.3.0 to 5.3.1
+  ([#160](https://github.com/Aohzan/glad/pull/160),
+  [`ff3c124`](https://github.com/Aohzan/glad/commit/ff3c12411c0e787c176aa7cc602219c5e8e9a24a))
+
+- **deps**: Bump @wernfried/daterangepicker from 5.10.7 to 5.10.12
+  ([#151](https://github.com/Aohzan/glad/pull/151),
+  [`7dffc39`](https://github.com/Aohzan/glad/commit/7dffc39bd940375f75cc009617e20d54d24552a2))
+
+- **deps**: Bump actions/download-artifact from 8.0.1 to 8.0.2
+  ([#153](https://github.com/Aohzan/glad/pull/153),
+  [`4691b89`](https://github.com/Aohzan/glad/commit/4691b89abc85b14710764288b87bb0a8ad86b3b9))
+
+- **deps**: Bump actions/setup-node from 7.1.0 to 7.2.0
+  ([#159](https://github.com/Aohzan/glad/pull/159),
+  [`2f5b869`](https://github.com/Aohzan/glad/commit/2f5b86939eac842203894c576d597200209ccfe6))
+
+- **deps**: Bump apexcharts from 8.9.1 to 8.10.0 ([#148](https://github.com/Aohzan/glad/pull/148),
+  [`5577969`](https://github.com/Aohzan/glad/commit/5577969948de76c985b1e487e1f1ab7328b4ef38))
+
+- **deps**: Bump apprise from 2.2.0 to 2.3.0 ([#157](https://github.com/Aohzan/glad/pull/157),
+  [`c6826f5`](https://github.com/Aohzan/glad/commit/c6826f5d6d5f422a4f0ab79575ae79e1107f6386))
+
+- **deps**: Bump apprise from 2.3.0 to 2.4.0 ([#164](https://github.com/Aohzan/glad/pull/164),
+  [`efda152`](https://github.com/Aohzan/glad/commit/efda152041d45364277aa468343b6662580c125b))
+
+- **deps**: Bump astral-sh/setup-uv from 10.4.0 to 10.4.2
+  ([#161](https://github.com/Aohzan/glad/pull/161),
+  [`c998ba5`](https://github.com/Aohzan/glad/commit/c998ba59fb46982513db38e456a11ebb7fe87e45))
+
+- **deps**: Bump django from 6.1.3 to 6.1.4 ([#158](https://github.com/Aohzan/glad/pull/158),
+  [`797b9ec`](https://github.com/Aohzan/glad/commit/797b9ec79079565b01123236e8bb50da06caebfe))
+
+- **deps**: Bump httpx from 0.28.1 to 0.29.0 ([#150](https://github.com/Aohzan/glad/pull/150),
+  [`16764ec`](https://github.com/Aohzan/glad/commit/16764ec8f0fcf65e211f564e9dc23b0ed8715937))
+
+- **deps**: Bump lucide-static from 1.78.0 to 1.84.0
+  ([#154](https://github.com/Aohzan/glad/pull/154),
+  [`225f02b`](https://github.com/Aohzan/glad/commit/225f02b01ec27d8b3ccb6003c206abf07a87601f))
+
+- **deps**: Bump lucide-static from 1.84.0 to 1.88.0
+  ([#162](https://github.com/Aohzan/glad/pull/162),
+  [`b9d4fa5`](https://github.com/Aohzan/glad/commit/b9d4fa559233125f788bca31e2c2d1aedcbf2135))
+
+- **deps**: Bump servestatic from 4.4.1 to 4.5.0 ([#152](https://github.com/Aohzan/glad/pull/152),
+  [`8bdd1c4`](https://github.com/Aohzan/glad/commit/8bdd1c486352374b8f321f5e56a92620cef1f469))
+
+- **deps**: Bump the codeql-action group with 2 updates
+  ([#149](https://github.com/Aohzan/glad/pull/149),
+  [`ab17cb1`](https://github.com/Aohzan/glad/commit/ab17cb1406ef9df87836abc29adabe72cace32c4))
+
+- **deps**: Bump uvicorn from 0.54.0 to 0.56.0 ([#163](https://github.com/Aohzan/glad/pull/163),
+  [`6ad6b3b`](https://github.com/Aohzan/glad/commit/6ad6b3bded31e0934c40635bddc94c80553815d2))
+
+- **deps-dev**: Bump ty from 0.0.109 to 0.0.115 ([#156](https://github.com/Aohzan/glad/pull/156),
+  [`9688d17`](https://github.com/Aohzan/glad/commit/9688d178ff1e5e2222ab3a0e674f8bd3e3dc9b2e))
+
+- **deps-dev**: Bump types-python-dateutil ([#155](https://github.com/Aohzan/glad/pull/155),
+  [`bc049c0`](https://github.com/Aohzan/glad/commit/bc049c03c422136e65d1f6c8cafc47c521792c14))
+
+### Continuous Integration
+
+- Rebuild the image of a release from a manual dispatch
+  ([`f8774c2`](https://github.com/Aohzan/glad/commit/f8774c22945c6b8750e0c9c7e055a0ef73009fe0))
+
+### Features
+
+- **mcp**: Record holding values and trades without cash change
+  ([#177](https://github.com/Aohzan/glad/pull/177),
+  [`888dfa1`](https://github.com/Aohzan/glad/commit/888dfa15fdc3f8bdaf927eb11f3563aa473f1082))
+
+
 ## v1.18.0 (2026-12-05)
 
 ### Build System
